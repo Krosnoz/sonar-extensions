@@ -27,6 +27,15 @@ test("the pull request at the address, asked with the project's token", async ()
 	expect(github.asked[0]?.query).toContain("headRefOid");
 });
 
+test("a draft toward dev keeps its base and its draft flag; out of draft, the flag is false", async () => {
+	const { host, github } = await started();
+	for (const draft of [true, false]) {
+		github.answer = () => data({ resource: pullNode(12, "OPEN", { isDraft: draft, baseRefName: "dev" }) });
+		const read = await host.pullByUrl("shop", URL);
+		expect([read?.pull.draft, read?.base]).toEqual([draft, "dev"]);
+	}
+});
+
 test("one GitHub does not show, and an address that is no pull request, are none", async () => {
 	expect(await readingOf(null as never)).toBeNull();
 	expect(await readingOf({})).toBeNull();

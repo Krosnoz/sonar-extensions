@@ -3,7 +3,7 @@
 
 import { expect, test } from "bun:test";
 import { data, pullNode } from "./fake-github";
-import { folderWith } from "./folders";
+import { folderWith, setOrigin } from "./folders";
 import { started, TOKEN } from "./support";
 
 const nodes = (...found: object[]) => data({ repository: { pullRequests: { nodes: found } } });
@@ -14,6 +14,22 @@ test("the repository is the folder's, not the project's; the project's token ask
 	const folder = folderWith("https://github.com/acme/worktree.git");
 	expect((await host.pullOfBranch("shop", folder, "feat/cart"))?.pull.number).toBe(31);
 	expect(github.asked.map((each) => [each.token, each.variables])).toEqual([[TOKEN, { owner: "acme", name: "worktree", branch: "feat/cart" }]]);
+});
+
+test("three branches read one after the other in a folder read its git remote once", async () => {
+	const { host, github } = await started();
+	github.answer = () => nodes(pullNode(31));
+	const folder = folderWith("https://github.com/acme/first.git");
+	await host.pullOfBranch("shop", folder, "one");
+	// A changed remote is not seen again: the first reading is the one kept.
+	setOrigin(folder, "https://github.com/acme/moved.git");
+	await host.pullOfBranch("shop", folder, "two");
+	await host.pullOfBranch("shop", folder, "three");
+	expect(github.asked.map((each) => [each.variables["name"], each.variables["branch"]])).toEqual([
+		["first", "one"],
+		["first", "two"],
+		["first", "three"],
+	]);
 });
 
 test("the open one, else the latest, else none", async () => {
