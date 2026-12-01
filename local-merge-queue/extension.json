@@ -1,0 +1,18 @@
+{
+	"id": "local-merge-queue",
+	"name": "Merge queue",
+	"version": "0.1.0",
+	"contract": 1,
+	"summary": "Lands your agents' branches together, once checked on top of main",
+	"description": "A merge queue on this computer, for one repository: the agents put their branches in it; it checks them together on top of the base branch, lands them, runs every test at night, withdraws a branch that turned the base red, and tells each session what became of its branch.",
+	"translations": {
+		"fr": {
+			"name": "File de fusion",
+			"summary": "Fusionne ensemble les branches de tes agents, vérifiées sur main",
+			"description": "Une file de fusion sur ce PC, pour un dépôt : les agents y mettent leurs branches ; elle les vérifie ensemble sur la branche de base, les fusionne, passe tous les tests la nuit, retire une branche qui a rendu la base rouge, et dit à chaque session ce qu'est devenue sa branche."
+		}
+	},
+	"server": "server.js",
+	"icon": "icon.svg",
+	"provides": ["mergeQueue"]
+}

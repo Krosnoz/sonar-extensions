@@ -1,0 +1,16 @@
+{
+	"name": "local-merge-queue",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "bun scripts/build.ts",
+		"check": "tsc",
+		"test": "bun test"
+	},
+	"devDependencies": {
+		"@sonar/extension": "file:../vendor/sonar-extension",
+		"@types/bun": "1.4.4",
+		"effect": "4.0.0-rc.117",
+		"typescript": "7.0.2"
+	}
+}
