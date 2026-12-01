@@ -13,6 +13,7 @@
 import type { KeyTrialRun } from "./key-trial";
 import type { PageLook } from "./look";
 import type { PageMap } from "./map";
+import type { MergeQueueProvider } from "./merge-queue";
 import type { CodeHostProvider, JudgeProvider, TicketsProvider } from "./ports";
 import type { PageSession } from "./session";
 import type { PageSounds } from "./sounds";
@@ -171,6 +172,7 @@ export type ServerApi = {
 		readonly judge: (provider: JudgeProvider) => void;
 		readonly tickets: (provider: TicketsProvider) => void;
 		readonly codeHost: (provider: CodeHostProvider) => void;
+		readonly mergeQueue: (provider: MergeQueueProvider) => void;
 	};
 };
 

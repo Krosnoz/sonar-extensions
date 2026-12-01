@@ -6,12 +6,14 @@ import type { Manifest } from "./card";
 import { checkedCodeHost, codeHostRefusal, keptCodeHost } from "./code-host-answers";
 import type { ServerApi, Stop } from "./contract";
 import { checkedJudge, CORE_LENT_NAMES, judgeRefusal, keptJudge } from "./judge-answers";
+import type { MergeQueueProvider } from "./merge-queue";
+import { checkedMergeQueue, keptMergeQueue, mergeQueueRefusal } from "./merge-queue-answers";
 import type { CodeHostProvider, JudgeProvider, Port, TicketsProvider } from "./ports";
 import { provideRefusal } from "./rules";
 import { checkedTickets, keptTickets, ticketsRefusal } from "./ticket-answers";
 
 // Sonar's words for a provider that lacks a field (`missing`), `kind` being its port's.
-function wellFormed(kind: "tickets" | "code host", missing: string | null): void {
+function wellFormed(kind: "tickets" | "code host" | "merge queue", missing: string | null): void {
 	if (missing === "name") throw new Error(`The "name" of its ${kind} provider must have 1 to 40 characters.`);
 	if (missing) throw new Error(`Its ${kind} provider has no "${missing}": it must be a function.`);
 }
@@ -22,6 +24,7 @@ export function portsOf(provides: Manifest["provides"]) {
 	let judge: JudgeProvider | null = null;
 	let tickets: TicketsProvider | null = null;
 	let codeHost: CodeHostProvider | null = null;
+	let mergeQueue: MergeQueueProvider | null = null;
 	// Sonar's words for a port that may not be filled now (provideRefusal of ./rules.ts).
 	const refused = (port: Port, filled: boolean) => {
 		const refusal = provideRefusal(provides, port, starting, filled);
@@ -41,6 +44,12 @@ export function portsOf(provides: Manifest["provides"]) {
 		wellFormed("code host", codeHostRefusal(given) ?? codeHostRefusal(provider));
 		codeHost = provider;
 	};
+	const provideMergeQueue = (given: MergeQueueProvider) => {
+		refused("mergeQueue", mergeQueue !== null);
+		const provider = keptMergeQueue(given);
+		wellFormed("merge queue", mergeQueueRefusal(given) ?? mergeQueueRefusal(provider));
+		mergeQueue = provider;
+	};
 	const provideJudge = (given: JudgeProvider) => {
 		refused("judge", judge !== null);
 		const provider = keptJudge(given);
@@ -53,7 +62,7 @@ export function portsOf(provides: Manifest["provides"]) {
 		if (named) throw new Error(`Its judge's "lentAs" must have 2 to 40 characters: lower case letters, digits and "-".`);
 		judge = provider;
 	};
-	const provide: ServerApi["provide"] = { judge: provideJudge, tickets: provideTickets, codeHost: provideCodeHost };
+	const provide: ServerApi["provide"] = { judge: provideJudge, tickets: provideTickets, codeHost: provideCodeHost, mergeQueue: provideMergeQueue };
 	const start = async (run: () => void | Stop | Promise<void | Stop>) => {
 		try {
 			return await run();
@@ -66,6 +75,7 @@ export function portsOf(provides: Manifest["provides"]) {
 		judge: () => (judge ? checkedJudge(judge) : null),
 		tickets: () => (tickets ? checkedTickets(tickets) : null),
 		codeHost: () => (codeHost ? checkedCodeHost(codeHost) : null),
+		mergeQueue: () => (mergeQueue ? checkedMergeQueue(mergeQueue) : null),
 	};
 	return { provide, start, bench };
 }

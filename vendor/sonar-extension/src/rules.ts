@@ -113,7 +113,7 @@ export const CORE_SCREENS: readonly CoreScreen[] = ["trust", "project-statistics
 export const isCoreScreen = (name: unknown): name is CoreScreen => CORE_SCREENS.some((each) => each === name);
 
 // The ports of the core a card may declare it fills (Manifest.provides of ./contract.ts).
-export const PORTS: readonly Port[] = ["judge", "tickets", "codeHost"];
+export const PORTS: readonly Port[] = ["judge", "tickets", "codeHost", "mergeQueue"];
 export const isPort = (value: unknown): value is Port => PORTS.some((each) => each === value);
 
 // Why an extension may not fill `port` now (ServerApi's provide of ./contract.ts): its card does not declare it, its

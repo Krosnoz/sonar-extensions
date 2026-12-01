@@ -13,6 +13,7 @@ import type { Manifest } from "./card";
 import type { AgentTool, Json, ProjectLine, RouteHandler, RouteRequest, ServerApi, ServerEntry, ServerEvents, SessionLine, Stop } from "./contract";
 import { readManifest } from "./manifest";
 import type { ClosedSession } from "./measures";
+import type { MergeQueueProvider } from "./merge-queue";
 import type { CodeHostProvider, JudgeProvider, TicketsProvider } from "./ports";
 import { keysOf, type KeyTrialCall } from "./testing-keys";
 import { type Measures, measuresOf, notDeclared } from "./testing-measures";
@@ -60,6 +61,9 @@ export type Bench = {
 	// The code host it gave (`provide.codeHost`), as Sonar would call it (./code-host-answers.ts); null while it gave
 	// none.
 	readonly codeHost: () => CodeHostProvider | null;
+	// The merge queue it gave (`provide.mergeQueue`), as Sonar would call it (./merge-queue-answers.ts); null while it
+	// gave none.
+	readonly mergeQueue: () => MergeQueueProvider | null;
 };
 
 // `card`: its extension.json as read; refused, the bench throws why. `dataDir`: a new temporary folder by default.

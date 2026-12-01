@@ -8,7 +8,7 @@
 // failure the core logs.
 
 // The ports of the core an extension may fill (PORTS of ./rules.ts).
-export type Port = "judge" | "tickets" | "codeHost";
+export type Port = "judge" | "tickets" | "codeHost" | "mergeQueue";
 
 // A session, as the judge reads it beside another one: its name and what it does.
 export type JudgedSession = { readonly name: string; readonly summary: string };

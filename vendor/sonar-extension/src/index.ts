@@ -1,5 +1,5 @@
 // The contract between Sonar and the extensions published outside its repository (./contract.ts, the Map in ./map.ts, the page's look in ./look.ts, its sounds in ./sounds.ts, what it says of a session in ./session.ts, what Sonar measures in
-// ./measures.ts, the ports an extension fills in ./ports.ts, what their judge may give in ./judge-answers.ts, their tickets provider in ./ticket-answers.ts, their code host in ./code-host-answers.ts), and the reading of
+// ./measures.ts, the ports an extension fills in ./ports.ts, what their judge may give in ./judge-answers.ts, their tickets provider in ./ticket-answers.ts, their code host in ./code-host-answers.ts, their merge queue in ./merge-queue.ts and ./merge-queue-answers.ts), and the reading of
 // their card (./manifest.ts), and the rules both sides apply (./rules.ts). No dependency: an extension's author may read
 // it without the rest of Sonar. The card's types are in ./card.ts, its words in other languages read by ./card-texts.ts. Its testing kit is apart, at @sonar/extension/testing (./testing.ts).
 
@@ -70,6 +70,16 @@ export {
 	type TicketState,
 	type TrackedBranchLine,
 } from "./ports";
+export {
+	type MergeQueueProvider,
+	type QueueCheck,
+	type QueueCheckFile,
+	type QueueNow,
+	type QueuePhase,
+	type QueueRoundDone,
+	type QueueRounds,
+} from "./merge-queue";
+export { keptMergeQueue, mergeQueueCannotRead, mergeQueueRefusal, queueNowOf, queueRoundsOf } from "./merge-queue-answers";
 export {
 	BRANCHES_MOST,
 	codeHostCannotRead,
