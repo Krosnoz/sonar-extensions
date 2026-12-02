@@ -4,7 +4,7 @@
 // or the page. A field Sonar does not know is left out. Plain functions: the kit imports nothing of Sonar.
 
 import { fieldOf, listOf, named, text } from "./answer-fields";
-import type { MergeQueueProvider, QueueCheck, QueueCheckFile, QueueNow, QueuePhase, QueueRoundDone, QueueRounds } from "./merge-queue";
+import type { MergeQueueProvider, QueueCheck, QueueCheckFile, QueueEntry, QueueNow, QueuePhase, QueueRoundDone, QueueRounds } from "./merge-queue";
 
 const NAME_MOST = 40;
 const WAITING_MOST = 200;
@@ -135,16 +135,27 @@ export function queueRoundsOf(answer: unknown): QueueRounds | null | undefined {
 	return named(repo, PATH_MOST) && rounds ? { repo, rounds } : undefined;
 }
 
+// The queue's answer to a branch given: "" once taken, else why it refuses it; undefined for an answer out of bounds.
+export const enqueuedOf = (answer: unknown): string | undefined => (text(answer, WORD_MOST) ? answer : undefined);
+
 // What a merge queue provider lacks, by the first field missing or not of its type; null when it has all it needs.
+// `enqueue` may be absent: a queue built before it is only read.
 export function mergeQueueRefusal(provider: MergeQueueProvider): keyof MergeQueueProvider | null {
 	if (!named(provider.name, NAME_MOST)) return "name";
+	if (provider.enqueue !== undefined && typeof provider.enqueue !== "function") return "enqueue";
 	return (["now", "rounds"] as const).find((call) => typeof provider[call] !== "function") ?? null;
 }
 
-// The provider as `provide.mergeQueue` keeps it: its `name` read once, so that an object changed later, or a getter read
-// again, does not escape the check. Its calls go to the extension's object.
+// The provider as `provide.mergeQueue` keeps it: its `name` and whether it takes branches read once, so that an object
+// changed later, or a getter read again, does not escape the check. Its calls go to the extension's object.
 export function keptMergeQueue(provider: MergeQueueProvider): MergeQueueProvider {
-	return { name: provider.name, now: () => provider.now(), rounds: () => provider.rounds() };
+	const { enqueue } = provider;
+	return {
+		name: provider.name,
+		now: () => provider.now(),
+		rounds: () => provider.rounds(),
+		...(typeof enqueue === "function" ? { enqueue: (entry: QueueEntry) => enqueue.call(provider, entry) } : {}),
+	};
 }
 
 // One answer of the kit's provider, decoded, or the call fails as in Sonar.
@@ -157,9 +168,11 @@ async function read<A>(call: string, answer: Promise<unknown>, decode: (answer: 
 // The provider as the kit gives it to a test: each answer Sonar refuses fails the call, with Sonar's words. It holds no
 // delay over a call: Sonar does.
 export function checkedMergeQueue(provider: MergeQueueProvider): MergeQueueProvider {
+	const { enqueue } = provider;
 	return {
 		name: provider.name,
 		now: () => read("now", provider.now(), queueNowOf),
 		rounds: () => read("rounds", provider.rounds(), queueRoundsOf),
+		...(enqueue ? { enqueue: (entry: QueueEntry) => read("enqueue", enqueue(entry), enqueuedOf) } : {}),
 	};
 }

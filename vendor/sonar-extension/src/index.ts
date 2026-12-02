@@ -74,12 +74,13 @@ export {
 	type MergeQueueProvider,
 	type QueueCheck,
 	type QueueCheckFile,
+	type QueueEntry,
 	type QueueNow,
 	type QueuePhase,
 	type QueueRoundDone,
 	type QueueRounds,
 } from "./merge-queue";
-export { keptMergeQueue, mergeQueueCannotRead, mergeQueueRefusal, queueNowOf, queueRoundsOf } from "./merge-queue-answers";
+export { enqueuedOf, keptMergeQueue, mergeQueueCannotRead, mergeQueueRefusal, queueNowOf, queueRoundsOf } from "./merge-queue-answers";
 export {
 	BRANCHES_MOST,
 	codeHostCannotRead,

@@ -71,6 +71,10 @@ export type QueueRounds = {
 	readonly rounds: readonly { readonly at: number; readonly landed: readonly string[]; readonly setAside: readonly string[] }[];
 };
 
+// A branch the core gives the queue to land: `folder`, where the branch is checked out; `sessionId`, the Claude Code
+// conversation of the session that announced it, null without one.
+export type QueueEntry = { readonly branch: string; readonly folder: string; readonly sessionId: string | null };
+
 // The merge queue an extension fills the port with. The core keeps the rest: the machine view, Sonar's own processes,
 // the statistics, the merge command.
 export type MergeQueueProvider = {
@@ -80,4 +84,7 @@ export type MergeQueueProvider = {
 	readonly now: () => Promise<QueueNow>;
 	// Its rounds; null while it serves no repository.
 	readonly rounds: () => Promise<QueueRounds | null>;
+	// Takes a branch: "" once it is in the queue, else why the queue refuses it. Optional: without it, the queue is only
+	// read, and a project cannot choose it as its merge method.
+	readonly enqueue?: (entry: QueueEntry) => Promise<string>;
 };
