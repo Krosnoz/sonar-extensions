@@ -15,6 +15,7 @@ import { lowerPriority } from "./lib/processes/priority";
 import { enqueue, queueDir, waiting } from "./engine/entries";
 import { passAhead } from "./engine/behind";
 import { clock, expectedEnd, passFirst } from "./engine/eta";
+import { leaveSessionTemp } from "./engine/own-temp";
 import { messages } from "./engine/i18n-messages";
 import { caller } from "./engine/notify";
 import { refusal, weakenedRefusal } from "./engine/refusal";
@@ -49,6 +50,7 @@ function startRunner(): void {
 // that started it (gitEnvOf of @sonar/git): that access may open one repository only, and leaves with that session.
 if (first === "--run") {
 	for (const key of Object.keys(process.env)) if (isGitAccessVariable(key)) delete process.env[key];
+	leaveSessionTemp();
 	lowerPriority(process.pid);
 	await run(repo);
 } else if (first) {
