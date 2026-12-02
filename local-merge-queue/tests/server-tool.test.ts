@@ -1,6 +1,7 @@
-// The agents' tool `queue` (src/server/tool.ts): the queue's command run from the calling session's folder, with its
-// conversation's id. A runner already at work (a lock this test holds) keeps the command from starting another. A fake
-// Sonar answers the two routes the command asks to name the session (src/engine/notify.ts#caller).
+// The agents' tool `queue` (src/server/tool.ts) and the port's `enqueue` (src/server/port.ts), by which Sonar gives a
+// branch: the queue's command run from the session's folder, with its conversation's id. A runner already at work (a
+// lock this test holds) keeps the command from starting another. A fake Sonar answers the two routes the command asks
+// to name the session (src/engine/notify.ts#caller).
 
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -75,6 +76,17 @@ test("a branch the queue refuses: its refusal, as the command says it", async ()
 	const { bench, folder } = await started({ repo, ...COMMANDS, port });
 	expect(await bench.call("local-merge-queue_queue", { branch: "feat/none" }, CALLER)).toEqual({ text: "No branch feat/none.", isError: false });
 	expect(entriesOf(folder)).toEqual([]);
+}, 30_000);
+
+test("a branch Sonar gives (a project's merge method \"queue\"): taken, for the session of its conversation; refused, the queue's reason", async () => {
+	const { bench, folder } = await started({ repo, ...COMMANDS, port });
+	const queue = bench.mergeQueue();
+	expect(await queue?.enqueue?.({ branch: "feat/t", folder: repo, sessionId: "conversation-1" })).toBe("");
+	expect(entriesOf(folder)).toEqual([{ branch: "feat/t", at: expect.any(String) }]);
+	const [name = ""] = readdirSync(join(folder, "entries"));
+	expect(JSON.parse(readFileSync(join(folder, "entries", name), "utf8")).by).toBe("s-1");
+	expect(await queue?.enqueue?.({ branch: "feat/none", folder: repo, sessionId: null })).toBe("No branch feat/none.");
+	expect(entriesOf(folder)).toHaveLength(1);
 }, 30_000);
 
 test("without settings: the queue's refusal says where to set the repository", async () => {

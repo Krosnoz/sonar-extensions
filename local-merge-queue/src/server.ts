@@ -12,7 +12,7 @@ import { queueTool } from "./server/tool";
 // `script`: the queue's command the tool runs, which the tests give.
 export async function startQueue(api: ServerApi, script: string) {
 	await writeQueueSettings(api);
-	api.provide.mergeQueue(mergeQueue(api.dataDir));
+	api.provide.mergeQueue(mergeQueue(api.dataDir, script));
 	api.tools.add(queueTool(api, script));
 }
 

@@ -1,14 +1,17 @@
 // Sonar's merge queue port, filled with what the queue's files say (./files.ts), read at each call: the machine view
 // asks `now` every few seconds, the statistics `rounds` every minute. The queue's folder is the one its settings name
-// (./settings.ts). Without a repository set, the queue is empty and at rest, and has no rounds.
+// (./settings.ts). Without a repository set, the queue is empty and at rest, and has no rounds. A branch Sonar gives
+// (`enqueue`) goes through the queue's own command (./command.ts), as an agent's.
 
 import { join } from "node:path";
 import { type MergeQueueProvider, type QueueCheck, type QueueNow, queueNowOf, type QueueRounds } from "@sonar/extension";
 import type { QueueSettings } from "../engine/settings";
 import { lockHolder } from "../lib/processes/lock";
+import { queueCommand } from "./command";
 import { entriesOf, logRounds, progressOf, stateOf } from "./files";
 import { savedSettings } from "./settings";
 
+const REASON_MOST = 500;
 const WAITING_MOST = 200;
 const RECENT_MOST = 20;
 const ROUNDS_MOST = 10_000;
@@ -71,8 +74,14 @@ export function queueRounds(dataDir: string): QueueRounds | null {
 	return { repo: settings.repo, rounds: [...logged, ...recent].slice(-ROUNDS_MOST) };
 }
 
-export const mergeQueue = (dataDir: string): MergeQueueProvider => ({
+// `script`: the queue's command, which takes the branch a project's merge gives (its method "queue" in Sonar).
+export const mergeQueue = (dataDir: string, script: string): MergeQueueProvider => ({
 	name: "Merge queue",
 	now: async () => queueNow(dataDir),
 	rounds: async () => queueRounds(dataDir),
+	// "" once the branch is in the queue; else the end of what the command said, within the contract's 500 characters.
+	enqueue: async ({ branch, folder, sessionId }) => {
+		const { ok, said } = await queueCommand(script, dataDir, { cwd: folder, sessionId, branch });
+		return ok ? "" : said.slice(-REASON_MOST) || "The queue's command failed without a word.";
+	},
 });
