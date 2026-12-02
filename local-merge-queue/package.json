@@ -5,7 +5,7 @@
 	"scripts": {
 		"build": "bun scripts/build.ts",
 		"check": "tsc",
-		"test": "bun test"
+		"test": "bun test --timeout 20000"
 	},
 	"devDependencies": {
 		"@sonar/extension": "file:../vendor/sonar-extension",

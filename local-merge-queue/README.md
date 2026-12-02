@@ -103,7 +103,7 @@ Laid out as every extension of this repository ([its README](../README.md#how-it
 
 ## Develop it
 
-1. `bun install`, then `bun run check` (the types) and `bun test`.
+1. `bun install`, then `bun run check` (the types) and `bun run test`: the script gives each test 20 s, as Sonar does for a test that starts processes (Bun's own 5 s is too short while other files run).
 2. `bun run build` writes `dist/` (the extension's folder: its card, `server.js`, `queue.js`, `table-worker.ts` and `icon.svg`) and `release/` (`extension.json` with the archive's SHA-256, and `extension.tar.gz`). `table-worker.ts` is the built Worker that reads the table of processes for `queue.js`, under the name `queue.js` looks for: Bun runs it as TypeScript, of which its JavaScript is a part.
 
 The tests run the queue on throwaway git repositories, and the server entry on the contract's testing kit (`@sonar/extension/testing`), without Sonar. The contract is not on npm yet: the repository's one copy lives in [`../vendor/`](../vendor/README.md).

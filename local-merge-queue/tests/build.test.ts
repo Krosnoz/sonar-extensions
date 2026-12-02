@@ -73,7 +73,8 @@ async function builtRound(): Promise<{ log: string; errors: string }> {
 	const log = join(data, "queue", "runner.log");
 	const landed = async (): Promise<string> => {
 		const text = existsSync(log) ? readFileSync(log, "utf8") : "";
-		if (text.includes("After the landing")) return text;
+		// The runner writes "Landed:" right after the landing's command: both lines are awaited.
+		if (text.includes("After the landing") && text.includes("Landed: ")) return text;
 		await Bun.sleep(50);
 		return landed();
 	};
