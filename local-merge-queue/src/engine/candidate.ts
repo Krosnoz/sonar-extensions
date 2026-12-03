@@ -11,12 +11,13 @@ import { baseBranch } from "../lib/tools/git";
 import { git, lines } from "./git";
 import { queueSettings } from "./settings";
 
-// heads: the candidate's head after each branch applied, in order: what the pass behind main halves and withdraws.
+// heads: the candidate's head after each branch applied, in order: what the pass behind main halves and withdraws. tip:
+// the branch's own commit the round replayed, for an entry put in the queue again meanwhile (./entries.ts#leave).
 export type Built = {
 	base: string;
 	head: string;
 	applied: string[];
-	heads: { branch: string; head: string }[];
+	heads: { branch: string; head: string; tip: string }[];
 	conflicts: { branch: string; files: string[] }[];
 };
 
@@ -33,16 +34,16 @@ export function queueWorktree(repo: string): string {
 	return path;
 }
 
-// Replays one branch on the candidate; false, with the files in conflict, when it does not apply.
-function replay(path: string, base: string, branch: string): { ok: true } | { ok: false; files: string[] } {
+// Replays one branch, at `tip`, on the candidate; false, with the files in conflict, when it does not apply.
+function replay(path: string, base: string, tip: string): { ok: true } | { ok: false; files: string[] } {
 	// Already in main (landed by hand meanwhile): nothing to replay.
-	if (git(path, ["rev-list", "--count", `${base}..${branch}`]).out === "0") return { ok: true };
+	if (git(path, ["rev-list", "--count", `${base}..${tip}`]).out === "0") return { ok: true };
 	const before = git(path, ["rev-parse", "HEAD"]).out;
 	const debt = queueSettings().debtReport;
 	// A commit already in the candidate (the same change) is dropped, not kept empty. A commit empty from the start
 	// (git commit --allow-empty, carrying the branch's Test-change lines) is kept: without --allow-empty, cherry-pick
 	// stops on it, and the round's guard reads these lines on the candidate.
-	let run = git(path, ["cherry-pick", "--empty=drop", "--allow-empty", `${base}..${branch}`]);
+	let run = git(path, ["cherry-pick", "--empty=drop", "--allow-empty", `${base}..${tip}`]);
 	while (!run.ok) {
 		const files = lines(git(path, ["diff", "--name-only", "--diff-filter=U"]).out);
 		if (!debt || !files.length || files.some((file) => file !== debt)) {
@@ -74,17 +75,20 @@ export function resetTo(path: string, commit: string): void {
 	git(path, ["clean", "-fd"]);
 }
 
-export function build(repo: string, path: string, branches: readonly string[]): Built {
+// `pins`: the commit each branch was put in the queue at (./entries.ts#enqueue), replayed instead of its tip.
+export function build(repo: string, path: string, branches: readonly string[], pins: ReadonlyMap<string, string> = new Map()): Built {
 	const base = git(repo, ["rev-parse", baseBranch(repo)]).out;
 	resetTo(path, base);
 	const applied: string[] = [];
 	const heads: Built["heads"] = [];
 	const conflicts: Built["conflicts"] = [];
 	for (const branch of branches) {
-		const result = replay(path, base, branch);
+		// Read once: a commit added during the replay is not the one said replayed. Pinned, the commit it was queued at.
+		const tip = git(repo, ["rev-parse", pins.get(branch) ?? branch]).out;
+		const result = replay(path, base, tip);
 		if (result.ok) {
 			applied.push(branch);
-			heads.push({ branch, head: git(path, ["rev-parse", "HEAD"]).out });
+			heads.push({ branch, head: git(path, ["rev-parse", "HEAD"]).out, tip });
 		} else conflicts.push({ branch, files: result.files });
 	}
 	return { base, head: git(path, ["rev-parse", "HEAD"]).out, applied, heads, conflicts };

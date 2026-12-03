@@ -10,6 +10,7 @@ import { rose } from "../lib/tools/debt-totals";
 import { STARTING, WAITING } from "../lib/verify/lock";
 import { redQuickFiles } from "../lib/verify/quick";
 import { isQuickJob, redJobs } from "../lib/verify/said";
+import { asleep } from "./asleep";
 import { mainFolder } from "./git";
 import { queueSettings } from "./settings";
 
@@ -26,6 +27,8 @@ const SILENCE_MS = 45 * 60_000;
 const TOTAL_MS = 4 * 60 * 60_000;
 // What prints no file line (the packages, the debt) has this total only.
 const PLAIN_MS = 45 * 60_000;
+// The PC's sleep file only says that the PC sleeps now: the total reads it this often, to leave out the time asleep.
+const SLEEP_TICK_MS = 250;
 
 export type Limits = { total: number; silence?: number };
 const TESTS: Limits = { total: TOTAL_MS, silence: SILENCE_MS };
@@ -35,26 +38,65 @@ type Child = { pid: number; stdout: ReadableStream<Uint8Array>; stderr: Readable
 // A file that ended, green, failed once, unstable or red (../verify/pool.ts).
 const FILE_ENDED = /^[✓…~✗] \S.* · [\d.]+ s/m;
 
-// Its output, once it exits, or is stopped after `total` ms, or `silence` ms without a file ending, or when `signal`
+// A limit on the time awake only: the PC's sleep suspends the check, not the runner, so the time asleep does not count,
+// whatever the number and the length of the sleeps. `slept`: the time asleep since `armed`, read at each tick (`read`:
+// the last one).
+function awakeLimit(ms: number, stop: () => void) {
+	let total: ReturnType<typeof setTimeout> | undefined;
+	let ticker: ReturnType<typeof setInterval> | undefined;
+	let armed = 0;
+	let read = 0;
+	let slept = 0;
+	const tick = () => {
+		const now = Date.now();
+		const sleeping = asleep();
+		if (sleeping) slept += now - read;
+		read = now;
+		return sleeping;
+	};
+	// At its end, the limit is armed again for the time awake it has left; asleep, that time does not run, so it is read
+	// again one tick later at the soonest, not in a loop.
+	const due = () => {
+		const sleeping = tick();
+		const left = ms - (Date.now() - armed - slept);
+		if (left > 0) total = setTimeout(due, sleeping ? Math.max(left, SLEEP_TICK_MS) : left);
+		else stop();
+	};
+	const disarm = () => {
+		clearTimeout(total);
+		clearInterval(ticker);
+	};
+	const arm = () => {
+		disarm();
+		armed = read = Date.now();
+		slept = 0;
+		ticker = setInterval(tick, SLEEP_TICK_MS);
+		total = setTimeout(due, ms);
+	};
+	return { arm, disarm };
+}
+
+// Its output, once it exits, or is stopped after `total` ms awake, or `silence` ms without a file ending, or when `signal`
 // aborts. The wait for another full check on the machine (../verify/lock.ts) does not count: behind the checks of three
 // other sessions, a round would stop before testing.
 export async function limited(child: Child, limits: Limits, signal?: AbortSignal): Promise<{ ok: boolean; output: string }> {
 	const stop = () => void stopTree(child.pid);
 	signal?.addEventListener("abort", stop);
 	if (signal?.aborted) stop();
-	let total: ReturnType<typeof setTimeout> | undefined;
+	const total = awakeLimit(limits.total, stop);
 	let silence: ReturnType<typeof setTimeout> | undefined;
 	const arm = () => {
-		clearTimeout(total);
-		total = setTimeout(stop, limits.total);
+		total.arm();
 		armSilence();
 	};
+	// The PC's sleep suspends the check, not the runner: silent while asleep, it is not stuck, and the wake resumes it.
+	const silent = () => (asleep() ? armSilence() : stop());
 	const armSilence = () => {
 		clearTimeout(silence);
-		if (limits.silence !== undefined) silence = setTimeout(stop, limits.silence);
+		if (limits.silence !== undefined) silence = setTimeout(silent, limits.silence);
 	};
 	const disarm = () => {
-		clearTimeout(total);
+		total.disarm();
 		clearTimeout(silence);
 	};
 	arm();

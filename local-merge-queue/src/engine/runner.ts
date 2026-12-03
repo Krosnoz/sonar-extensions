@@ -3,11 +3,11 @@
 // pass's hour; it stops once none waits and every landing is covered. It holds a lock file in ~/.sonar/queue (its process), touched every 30 s: a lock whose process is gone, or not
 // touched for 2 minutes, is taken over (Windows reuses process numbers: a live number alone proves nothing).
 
-import { appendFileSync, existsSync, readFileSync, rmSync, utimesSync } from "node:fs";
+import { appendFileSync, readFileSync, rmSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { lockHolder } from "../lib/processes/lock";
-import { sonarPaths } from "../lib/sonar-home";
 import { linkLock } from "../lib/tools/lock";
+import { asleep } from "./asleep";
 import { behind, dueBehind, passAhead } from "./behind";
 import { queueWorktree, resetTo } from "./candidate";
 import { fullCheck, partialCheck } from "./checks";
@@ -34,27 +34,43 @@ const watchMs = (): number => Number(process.env["SONAR_QUEUE_WATCH_MS"]) || SLE
 
 export const runnerAlive = (): boolean => lockHolder(lockFile()) !== null;
 
-// Written aside, then linked under the lock's name: the link fails if another runner holds it.
-function takeLock(): boolean {
+// Written aside, then linked under the lock's name: the link fails if another runner holds it. Its mark: its process,
+// then when it took it, so that two runs of one process (the run after the lock went, a test) are told apart. Null when
+// another holds it.
+function takeLock(): string | null {
 	if (!runnerAlive()) rmSync(lockFile(), { force: true });
-	return linkLock(lockFile(), String(process.pid));
+	const mark = `${process.pid}\n${new Date().toISOString()} ${crypto.randomUUID()}`;
+	return linkLock(lockFile(), mark) ? mark : null;
 }
 
 // Taken over after a long pause, the lock is its new holder's: only its own is touched or removed.
-const mine = () => {
+const holds = (mark: string) => {
 	try {
-		return readFileSync(lockFile(), "utf8") === String(process.pid);
+		return readFileSync(lockFile(), "utf8") === mark;
 	} catch {
 		return false;
 	}
 };
-const release = () => mine() && rmSync(lockFile(), { force: true });
+const release = (mark: string) => holds(mark) && rmSync(lockFile(), { force: true });
+
+// A runner whose lock was taken over while a check ran (a PC asleep in a gate): the new holder took its branches, and
+// lands them. It stops before it acts on what its check said: landed twice, a branch would be told twice.
+class LockLost extends Error {}
+const whileHeld = (checks: Checks, mark: string): Checks => {
+	const held = <A>(verdict: A): A => {
+		if (!holds(mark)) throw new LockLost();
+		return verdict;
+	};
+	return {
+		gate: async (at, base) => held(await checks.gate(at, base)),
+		full: async (at) => held(await checks.full(at)),
+		again: async (at, failed) => held(await checks.again(at, failed)),
+	};
+};
 
 const log = (line: string) => appendFileSync(logFile(), `${new Date().toLocaleString()} ${line}\n`);
 
-// The PC sleeps (see apps/server/src/sleep): no round starts before its wake, then the branches waiting are read. The
-// queue depends on that file of Sonar's server, as on its routes (./notify.ts).
-const asleep = () => existsSync(sonarPaths(queueSettings().home).asleep);
+// The PC sleeps: no round starts before its wake, then the branches waiting are read.
 const sleeping = async (): Promise<void> => {
 	if (!asleep()) return;
 	await Bun.sleep(SLEEP_CHECK_MS);
@@ -137,22 +153,27 @@ async function halted(repo: string, path: string, checks: Checks): Promise<boole
 	return (log(`Halted at ${halt.at.slice(0, 7)} until main moves: ${halt.why}`), true);
 }
 
-// `given`: the checks, the teller, the clock and how long past its time a branch waits before its session hears, for
-// the tests; else the real ones.
-export async function run(repo: string, given?: { checks: Checks; tell: Tell; now?: () => Date; lateMs?: number }): Promise<void> {
-	if (!takeLock()) return;
-	const state = queueState();
-	state.started(repo);
-	process.on("exit", release);
-	const touch = setInterval(() => mine() && utimesSync(lockFile(), new Date(), new Date()), 30_000);
-	const path = queueWorktree(repo);
-	// main's report: the debt the batch must not raise (./main-debt.ts).
+// The checks of the candidate; main's report: the debt the batch must not raise (./main-debt.ts).
+const realChecks = (repo: string): Checks => {
 	const mainReport = () => mainDebt(repo);
-	const checks: Checks = given?.checks ?? {
+	return {
 		gate: (at, base) => fullCheck(at, mainReport(), base),
 		full: (at) => fullCheck(at, mainReport()),
 		again: (at, failed) => partialCheck(at, failed, mainReport()),
 	};
+};
+
+// `given`: the checks, the teller, the clock and how long past its time a branch waits before its session hears, for
+// the tests; else the real ones.
+export async function run(repo: string, given?: { checks: Checks; tell: Tell; now?: () => Date; lateMs?: number }): Promise<void> {
+	const mark = takeLock();
+	if (!mark) return;
+	const state = queueState();
+	state.started(repo);
+	process.on("exit", () => release(mark));
+	const touch = setInterval(() => holds(mark) && utimesSync(lockFile(), new Date(), new Date()), 30_000);
+	const path = queueWorktree(repo);
+	const checks = whileHeld(given?.checks ?? realChecks(repo), mark);
 	const tell = given?.tell ?? teller(repo, log);
 	const unsettledTwice = async (why: string) => {
 		await tellStopped(repo, why, tell);
@@ -192,11 +213,15 @@ export async function run(repo: string, given?: { checks: Checks; tell: Tell; no
 		if (outcome.mainRed && uncovered().landings.length) return next(unsettled, true);
 		return unsettled < 1 ? next(unsettled + 1) : unsettledTwice(outcome.unsettled);
 	};
-	const stopped = await next(0);
+	const stopped = await next(0).catch((error: unknown) => {
+		if (error instanceof LockLost) return null;
+		throw error;
+	});
 	clearInterval(touch);
 	clearInterval(late);
+	if (stopped === null) return log("Lock taken over during a check: this runner stops, its round is the new runner's.");
 	if (stopped) endsUnknown(waiting(), now().getTime());
-	release();
+	release(mark);
 	// A branch added as the lock went: its `bun run queue` saw a runner at work and started none.
 	if (!stopped && waiting().length) await run(repo, given);
 }

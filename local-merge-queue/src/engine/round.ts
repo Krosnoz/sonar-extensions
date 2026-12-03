@@ -45,6 +45,8 @@ export type Outcome = { landed: string[]; setAside: string[]; unsettled: string;
 // test; the pass behind (./behind.ts) with the branches of the landings it covers, the ones under test while halving.
 type Phase = "build" | "verify" | "again" | "halving" | "land" | "behind" | "behind-again" | "behind-halving" | "withdraw";
 export type Step = (phase: Phase, batch: readonly string[]) => void;
+// The round's candidate with these branches, in its worktree.
+type Candidate = (branches: readonly string[]) => Built;
 
 export const failures = (verdict: Verdict): string =>
 	[...verdict.red.map(messages.red), ...(verdict.quick ? [messages.quickRed] : []), ...verdict.debt.map(messages.debtRose)].join("\n");
@@ -72,7 +74,11 @@ async function land(
 	const moved = forward(repo, head);
 	if (moved.stop) return { landed: [], unsettled: moved.stop };
 	const landed = entries.filter((each) => built.applied.includes(each.branch));
-	for (const entry of landed) leave(entry);
+	// Put in the queue again during the gate without a new commit (an agent that queues twice, the server after a restart):
+	// it landed, nothing waits for another gate. Handed again at a commit, that commit, not the branch's tip: a later commit
+	// never handed to the queue does not wait.
+	const tipOf = (branch: string) => built.heads.find((each) => each.branch === branch)?.tip;
+	for (const entry of landed) leave(entry, (now) => (now.head ?? git(repo, ["rev-parse", entry.branch]).out) === tipOf(entry.branch));
 	const branches = built.heads.map(({ branch, head: at }) => {
 		const by = landed.find((entry) => entry.branch === branch)?.by;
 		return { branch, head: at, ...(by ? { by } : {}) };
@@ -111,7 +117,7 @@ function setAside(entry: Entry | undefined, reason: string, tell: Tell): Promise
 
 // The first branch with which the batch fails, `high` branches failing and `low - 1` passing.
 async function culprit(
-	repo: string,
+	candidate: Candidate,
 	path: string,
 	applied: readonly string[],
 	checks: Checks,
@@ -123,15 +129,17 @@ async function culprit(
 	if (low >= high) return applied[low - 1] ?? "";
 	const middle = Math.floor((low + high) / 2);
 	step("halving", applied.slice(0, middle));
-	build(repo, path, applied.slice(0, middle));
+	candidate(applied.slice(0, middle));
 	const green = (await checks.again(path, failed)).green;
-	return culprit(repo, path, applied, checks, failed, step, green ? middle + 1 : low, green ? high : middle);
+	return culprit(candidate, path, applied, checks, failed, step, green ? middle + 1 : low, green ? high : middle);
 }
 
 // A branch that weakens a test without saying it (./test-guard.ts) is set aside before the candidate is built: the door
 // refused it, but the branch may have moved since. The others go on.
 export async function round(repo: string, path: string, waiting: readonly Entry[], checks: Checks, tell: Tell, step: Step = () => {}): Promise<Outcome> {
-	const guarded = await Promise.all(waiting.slice(0, BATCH).map(async (entry) => ({ entry, changes: unsaid(await branchTestChanges(repo, entry.branch)) })));
+	const guarded = await Promise.all(
+		waiting.slice(0, BATCH).map(async (entry) => ({ entry, changes: unsaid(await branchTestChanges(repo, entry.head ?? entry.branch)) })),
+	);
 	const weakened = guarded.filter(({ changes }) => changes.length);
 	if (!weakened.length) return checkedRound(repo, path, waiting, checks, tell, step);
 	await Promise.all(weakened.map(({ entry, changes }) => setAside(entry, unsaidText(changes), tell)));
@@ -147,15 +155,14 @@ async function checkedRound(repo: string, path: string, waiting: readonly Entry[
 	if (remote) return { landed: [], setAside: [], unsettled: remote };
 	const entries = waiting.slice(0, BATCH);
 	const entryOf = (branch: string) => entries.find((entry) => entry.branch === branch);
+	// Each branch as it was put in the queue, the same in every candidate of this round, whatever comes on it meanwhile.
+	const pins = new Map(entries.flatMap((entry) => (entry.head ? [[entry.branch, entry.head] as const] : [])));
+	const candidate: Candidate = (branches) => build(repo, path, branches, pins);
 	step(
 		"build",
 		entries.map((entry) => entry.branch),
 	);
-	const built = build(
-		repo,
-		path,
-		entries.map((entry) => entry.branch),
-	);
+	const built = candidate(entries.map((entry) => entry.branch));
 	await Promise.all(built.conflicts.map((conflict) => setAside(entryOf(conflict.branch), messages.conflict(conflict.files), tell)));
 	const conflicted = built.conflicts.map((conflict) => conflict.branch);
 	if (!built.applied.length) return { landed: [], setAside: conflicted, unsettled: "" };
@@ -183,7 +190,7 @@ async function checkedRound(repo: string, path: string, waiting: readonly Entry[
 	const before = await knownRed(repo, path, checks.again, verdict, built.base, () => step("again", []));
 	const accusing: Verdict = { ...verdict, red: verdict.red.filter((file) => !before.has(file)) };
 	if (!accusing.red.length && !accusing.quick && !accusing.debt.length) return landing(failures(verdict), true);
-	const found = await culprit(repo, path, built.applied, checks, accusing, step, 1, built.applied.length);
+	const found = await culprit(candidate, path, built.applied, checks, accusing, step, 1, built.applied.length);
 	// Named first, the branch may carry only main's own failure: a landing whose pass behind has not run yet broke these
 	// tests (30/10/2026: three page tests red on main after a landing; nothing landed, so the pass behind never came, and
 	// each round set its first branch aside). Red on main alone too, they accuse none: the pass behind runs first.
@@ -191,7 +198,7 @@ async function checkedRound(repo: string, path: string, waiting: readonly Entry[
 		return { landed: [], setAside: conflicted, unsettled: `main fails without these branches:\n${failures(accusing)}`, mainRed: true };
 	await setAside(entryOf(found), messages.culprit(failures(accusing), verdict.output.slice(-3000)), tell);
 	const aside = [...conflicted, found];
-	const rest = await withoutCulprit(repo, path, built.applied, found, checks, accusing, step);
+	const rest = await withoutCulprit(candidate, path, built.applied, found, checks, accusing, step);
 	if (!rest) return { landed: [], setAside: aside, unsettled: "" };
 	return { ...(await landing(failures(accusing), false, rest)), setAside: aside };
 }
@@ -200,7 +207,7 @@ async function checkedRound(repo: string, path: string, waiting: readonly Entry[
 // again. Its other tests passed at the gate with the culprit in: another gate would cost them 10 to 60 minutes. A test
 // that the culprit's absence breaks fails in the pass behind, which withdraws a branch (./behind.ts).
 async function withoutCulprit(
-	repo: string,
+	candidate: Candidate,
 	path: string,
 	applied: readonly string[],
 	found: string,
@@ -211,7 +218,7 @@ async function withoutCulprit(
 	const rest = applied.filter((branch) => branch !== found);
 	if (!rest.length) return undefined;
 	step("again", rest);
-	const rebuilt = build(repo, path, rest);
+	const rebuilt = candidate(rest);
 	if (rebuilt.conflicts.length) return undefined;
 	// The debt measured again on the rest, whether or not it rose at the gate: the culprit may have lowered what another
 	// branch raised, and the worktree's report, kept as main's once the rest lands, would be the gate's, culprit included.
