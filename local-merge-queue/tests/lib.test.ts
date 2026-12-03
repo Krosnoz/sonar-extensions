@@ -51,11 +51,12 @@ test("the base branch is read from the repository given, at each call: its remot
 	expect(baseBranch(join(import.meta.dir, "..", ".."))).not.toBe("trunk");
 });
 
-test("one folder, whichever slashes; whichever case on Windows only", () => {
+test("one folder, whichever slashes; whichever case on Windows and macOS only", () => {
+	const caseless = windows || process.platform === "darwin";
 	expect(slashed("C:\\dev\\sonar\\")).toBe("C:/dev/sonar");
 	expect(sameFolder("C:\\dev\\sonar", "C:/dev/sonar/")).toBe(true);
-	expect(sameFolder("C:/Dev/Sonar", "c:/dev/sonar")).toBe(windows);
-	expect(folderKey("/Home/Me/")).toBe(windows ? "/home/me" : "/Home/Me");
+	expect(sameFolder("C:/Dev/Sonar", "c:/dev/sonar")).toBe(caseless);
+	expect(folderKey("/Home/Me/")).toBe(caseless ? "/home/me" : "/Home/Me");
 });
 
 test("the worktrees git lists, the main folder first", () => {

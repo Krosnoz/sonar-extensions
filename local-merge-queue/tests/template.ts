@@ -37,7 +37,8 @@ export function queueTemplate(prefix: string, files: Record<string, string>): ()
 				writeFileSync(join(template, file), content);
 			}
 			git(["add", "-A"], template);
-			git(["commit", "-q", "-m", "start"], template);
+			// Without the maintenance git starts in the background after a commit: the copy below found its lock, then lost it.
+			git(["-c", "maintenance.auto=false", "commit", "-q", "-m", "start"], template);
 		}
 		const copy = mkdtempSync(join(tmpdir(), prefix));
 		cpSync(template, copy, { recursive: true });
