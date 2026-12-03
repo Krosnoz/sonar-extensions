@@ -6,7 +6,16 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { refusal } from "../src/engine/refusal";
+import { gitTooOld, refusal } from "../src/engine/refusal";
+
+test("a git older than 2.45 is refused with the version it needs; a newer one passes, whatever follows its number", () => {
+	expect(gitTooOld("git version 2.34.1")).toBe('The merge queue needs git 2.45 or later: this computer has "git version 2.34.1".');
+	expect(gitTooOld("git version 2.44.9")).toStartWith("The merge queue needs git 2.45 or later");
+	expect(gitTooOld("")).toStartWith("The merge queue needs git 2.45 or later");
+	expect(gitTooOld("git version 2.45.0")).toBe("");
+	expect(gitTooOld("git version 2.56.1.windows.1")).toBe("");
+	expect(gitTooOld("git version 3.0.0")).toBe("");
+});
 
 const repo = mkdtempSync(join(tmpdir(), "sonar-refusal-"));
 // Its own git, by Bun.spawnSync rather than tests/support/shared/repository.ts: the file then runs on its own, out of the one

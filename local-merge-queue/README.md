@@ -19,7 +19,7 @@ A merge queue on this computer, as Sonar's merge queue (the port `mergeQueue`), 
 3. Switch it on: it runs from Sonar's next start. Its settings are read at each start of Sonar: a change waits for the next one.
 4. Tell the project's merges to go through the queue (below, "Putting a branch in the queue").
 
-Its program needs Bun and git on this computer, as Sonar does.
+Its program needs Bun, as Sonar does, and git 2.45 or later on this computer: with an older git, the queue refuses every branch and says so.
 
 ## Its settings
 
