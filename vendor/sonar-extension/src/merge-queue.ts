@@ -72,8 +72,9 @@ export type QueueRounds = {
 };
 
 // A branch the core gives the queue to land: `folder`, where the branch is checked out; `sessionId`, the Claude Code
-// conversation of the session that announced it, null without one.
-export type QueueEntry = { readonly branch: string; readonly folder: string; readonly sessionId: string | null };
+// conversation of the session that announced it, null without one; `head`, the commit announced and verified, the one
+// to land: a commit that comes on the branch afterwards was not verified.
+export type QueueEntry = { readonly branch: string; readonly folder: string; readonly sessionId: string | null; readonly head: string };
 
 // The merge queue an extension fills the port with. The core keeps the rest: the machine view, Sonar's own processes,
 // the statistics, the merge command.

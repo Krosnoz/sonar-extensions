@@ -55,7 +55,7 @@ The extension's settings, `extensions.local-merge-queue` of Sonar's `config.json
 
 ## Putting a branch in the queue
 
-- By the project's merge method in Sonar: in the project's settings, screen "Merge", choose the tab "Queue" (`merge.method` `queue` of the project's settings file). The tab shows while this extension is switched on. Sonar gives the queue each verified branch, with its folder and its session: the queue tells that session.
+- By the project's merge method in Sonar: in the project's settings, screen "Merge", choose the tab "Queue" (`merge.method` `queue` of the project's settings file). The tab shows while this extension is switched on. Sonar gives the queue each verified branch, with its folder, its session and the commit it verified: the queue lands that commit and tells that session.
 - By a command, for a Sonar that has no method "queue" yet (`merge.command` of the project's settings, its method `command`): `["{bun}", "<Sonar's home>/extensions/local-merge-queue/queue.js", "{branch}"]`. Sonar runs it in the branch's folder, with the session's id and, when it names it, the commit it announced (`SONAR_MERGE_BRANCH`, `SONAR_MERGE_HEAD`).
 - By the agents' tool `local-merge-queue_queue` (`{ "branch": "…" }`): the same command, run from the calling session's folder. It answers the line to say to the user, or why the branch is refused. Without a branch, it lists the branches waiting.
 - By hand: `bun <Sonar's home>/extensions/local-merge-queue/queue.js <branch>`; without a branch, the branches waiting and the end of the runner's log.

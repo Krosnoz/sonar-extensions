@@ -5,14 +5,16 @@
 // Sonar stops hearing a tool after 60 s.
 const STOP_AFTER_MS = 50_000;
 
-type Asked = { readonly cwd: string; readonly sessionId: string | null; readonly branch: string };
+// `head`: the commit Sonar announced for the branch, the one the queue lands (../engine/entries.ts#enqueue); without it
+// (an agent's own call, a Sonar that gives none), the branch's commit as the command reads it.
+type Asked = { readonly cwd: string; readonly sessionId: string | null; readonly branch: string; readonly head?: string };
 
 // `ok`: the command took the branch (or listed the queue); `said`: what it wrote, a refusal too.
-export async function queueCommand(script: string, dataDir: string, { cwd, sessionId, branch }: Asked): Promise<{ ok: boolean; said: string }> {
-	const { CLAUDE_CODE_SESSION_ID: _, ...env } = process.env;
+export async function queueCommand(script: string, dataDir: string, { cwd, sessionId, branch, head }: Asked): Promise<{ ok: boolean; said: string }> {
+	const { CLAUDE_CODE_SESSION_ID: _, SONAR_MERGE_BRANCH: __, SONAR_MERGE_HEAD: ___, ...env } = process.env;
 	const child = Bun.spawn([process.execPath, script, "--data", dataDir, ...(branch ? [branch] : [])], {
 		cwd,
-		env: sessionId ? { ...env, CLAUDE_CODE_SESSION_ID: sessionId } : env,
+		env: { ...env, ...(sessionId ? { CLAUDE_CODE_SESSION_ID: sessionId } : {}), ...(head ? { SONAR_MERGE_BRANCH: branch, SONAR_MERGE_HEAD: head } : {}) },
 		stdout: "pipe",
 		stderr: "pipe",
 	});

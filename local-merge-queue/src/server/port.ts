@@ -80,8 +80,8 @@ export const mergeQueue = (dataDir: string, script: string): MergeQueueProvider 
 	now: async () => queueNow(dataDir),
 	rounds: async () => queueRounds(dataDir),
 	// "" once the branch is in the queue; else the end of what the command said, within the contract's 500 characters.
-	enqueue: async ({ branch, folder, sessionId }) => {
-		const { ok, said } = await queueCommand(script, dataDir, { cwd: folder, sessionId, branch });
+	enqueue: async ({ branch, folder, sessionId, head }) => {
+		const { ok, said } = await queueCommand(script, dataDir, { cwd: folder, sessionId, branch, head });
 		return ok ? "" : said.slice(-REASON_MOST) || "The queue's command failed without a word.";
 	},
 });
