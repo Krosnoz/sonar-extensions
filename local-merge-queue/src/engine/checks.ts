@@ -27,7 +27,7 @@ const SILENCE_MS = 45 * 60_000;
 const TOTAL_MS = 4 * 60 * 60_000;
 // What prints no file line (the packages, the debt) has this total only.
 const PLAIN_MS = 45 * 60_000;
-// The PC's sleep file only says that the PC sleeps now: the total reads it this often, to leave out the time asleep.
+// The PC's sleep file only says that the PC sleeps now: a limit reads it this often, to leave out the time asleep.
 const SLEEP_TICK_MS = 250;
 
 export type Limits = { total: number; silence?: number };
@@ -84,20 +84,16 @@ export async function limited(child: Child, limits: Limits, signal?: AbortSignal
 	signal?.addEventListener("abort", stop);
 	if (signal?.aborted) stop();
 	const total = awakeLimit(limits.total, stop);
-	let silence: ReturnType<typeof setTimeout> | undefined;
+	// Silent while asleep, the check is not stuck, and the wake resumes it: its silence counts awake too. A timer armed
+	// again while asleep fell up to a whole delay early after the wake.
+	const silence = limits.silence === undefined ? undefined : awakeLimit(limits.silence, stop);
 	const arm = () => {
 		total.arm();
-		armSilence();
-	};
-	// The PC's sleep suspends the check, not the runner: silent while asleep, it is not stuck, and the wake resumes it.
-	const silent = () => (asleep() ? armSilence() : stop());
-	const armSilence = () => {
-		clearTimeout(silence);
-		if (limits.silence !== undefined) silence = setTimeout(silent, limits.silence);
+		silence?.arm();
 	};
 	const disarm = () => {
 		total.disarm();
-		clearTimeout(silence);
+		silence?.disarm();
 	};
 	arm();
 	let out = "";
@@ -114,7 +110,7 @@ export async function limited(child: Child, limits: Limits, signal?: AbortSignal
 				// Complete lines only: a file line cut between two chunks counts once it is whole.
 				const lines = (tail + text).split("\n");
 				tail = lines.pop() ?? "";
-				if (lines.some((each) => FILE_ENDED.test(each))) armSilence();
+				if (lines.some((each) => FILE_ENDED.test(each))) silence?.arm();
 			},
 		}),
 	);

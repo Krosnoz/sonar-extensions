@@ -30,8 +30,8 @@ test("a merge check suspended by the PC's sleep longer than the silence limit is
 	sleep();
 	const child = Bun.spawn(["bun", "-e", verify], { stdout: "pipe", stderr: "pipe" });
 	const run = limited(child, { total: 120_000, silence: 1000 });
-	// Asleep 4.5 s, more than four times the silence limit. The wake falls between two ends of that limit (4 s and 5 s
-	// after the check started), so the worker has half a second to end a file before the limit reads the PC awake.
+	// Asleep 4.5 s, more than four times the silence limit: the time asleep does not count, and the worker ends a file
+	// every 200 ms once awake, well inside the limit.
 	const stoppedAsleep = await Promise.race([run.then(() => true), Bun.sleep(4500).then(() => false)]);
 	wake();
 	const result = await run;
@@ -46,4 +46,19 @@ test("a check silent after the wake is stopped by its silence", async () => {
 	const stoppedAsleep = await Promise.race([run.then(() => true), Bun.sleep(2500).then(() => false)]);
 	wake();
 	expect({ stoppedAsleep, ok: (await run).ok }).toEqual({ stoppedAsleep: false, ok: false });
+}, 60_000);
+
+// The wake comes 7.5 s into a silence limit of 4 s: a timer armed again at 4 s, while the PC slept, would fall 0.5 s
+// after the wake. The check gets its whole silence awake, less one reading of the sleep file (250 ms). Stopping the
+// check takes up to a second more, which the wait counts too: the two cases are 3 s apart.
+test("a check woken late in a silence delay still gets a whole silence awake", async () => {
+	sleep();
+	const stuck = Bun.spawn(["bun", "-e", "await Bun.sleep(60_000)"], { stdout: "pipe", stderr: "pipe" });
+	const run = limited(stuck, { total: 120_000, silence: 4000 });
+	// The sleep's length is the case itself, so a fixed time.
+	await Bun.sleep(7500);
+	wake();
+	const woken = Date.now();
+	expect((await run).ok).toBe(false);
+	expect(Date.now() - woken).toBeGreaterThanOrEqual(3000);
 }, 60_000);
