@@ -45,12 +45,15 @@ export function waiting(): Entry[] {
 		});
 }
 
+// How many branches this process queued: two queued in the same millisecond keep each its file, in their order.
+let queued = 0;
+
 // A branch already waiting keeps its place.
 export function enqueue(branch: string, by?: string, expected?: string): Entry {
 	const known = waiting().find((entry) => entry.branch === branch);
 	if (known) return known;
 	const entry = { branch, at: new Date().toISOString(), ...(by ? { by } : {}), ...(expected ? { expected } : {}) };
-	const file = join(entriesDir(), `${Date.now()}-${process.pid}.json`);
+	const file = join(entriesDir(), `${Date.now()}-${process.pid}-${String(queued++).padStart(4, "0")}.json`);
 	writeAside(file, JSON.stringify(entry));
 	return { ...entry, file };
 }
