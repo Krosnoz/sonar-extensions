@@ -10,11 +10,13 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isGitAccessVariable } from "./lib/git/access-env";
+import { bashBinary } from "./lib/processes/bash";
 import { detach } from "./lib/processes/detach";
 import { lowerPriority } from "./lib/processes/priority";
 import { enqueue, queueDir, waiting } from "./engine/entries";
 import { passAhead } from "./engine/behind";
 import { clock, expectedEnd, passFirst } from "./engine/eta";
+import { takeGitBash } from "./engine/own-path";
 import { leaveSessionTemp } from "./engine/own-temp";
 import { messages } from "./engine/i18n-messages";
 import { caller } from "./engine/notify";
@@ -51,6 +53,8 @@ function startRunner(): void {
 if (first === "--run") {
 	for (const key of Object.keys(process.env)) if (isGitAccessVariable(key)) delete process.env[key];
 	leaveSessionTemp();
+	// Nor the PATH that started it, Windows' alone when Sonar starts from its icon (./engine/own-path.ts).
+	takeGitBash(process.env, process.platform, bashBinary());
 	lowerPriority(process.pid);
 	await run(repo);
 } else if (first) {
