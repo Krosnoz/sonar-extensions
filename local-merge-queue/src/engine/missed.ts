@@ -8,7 +8,7 @@
 // red at its head that halving found green right before it (./behind.ts#withdrawEach): on 14/11/2026, a halt noted none
 // of the 5 page tests its culprit broke. Written aside then renamed.
 
-import { mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { Option, Schema } from "effect";
 import { readOrEmpty, writeAside } from "../lib/tools/fs-atomic";
@@ -33,9 +33,14 @@ export const missed = (): typeof Missed.Type => Option.getOrElse(decode(readOrEm
 // `tests`: those red on main with the branch, green without it or right before it.
 export function noteMissed(repo: string, branch: Landed, tests: readonly string[]): void {
 	const files = lines(git(repo, ["diff", "--name-only", branch.from, branch.head]).out).filter((each) => TAUGHT_BY.test(each));
-	if (!tests.length || !files.length) return;
+	if (!tests.length) return;
 	const path = file();
 	mkdirSync(dirname(path), { recursive: true });
 	const at = new Date().toISOString();
-	writeAside(path, encode([...missed(), ...tests.map((test) => ({ test, files, branch: branch.branch, at }))].slice(-KEPT_MISSED)));
+	const pairs = tests.map((test) => ({ test, files, branch: branch.branch, at }));
+	// Every pair, never cut, with the branch's commits, in a log beside the file (missed.json, then missed.jsonl): a rule
+	// that chooses the gate's tests is judged on the tests the gate let through, and the 60 kept for the gate left 24
+	// branches of the 43 withdrawn in 7 weeks (03/12/2026), found again by the dates of main's commits.
+	appendFileSync(`${path}l`, pairs.map((pair) => `${JSON.stringify({ ...pair, from: branch.from, head: branch.head })}\n`).join(""));
+	if (files.length) writeAside(path, encode([...missed(), ...pairs].slice(-KEPT_MISSED)));
 }

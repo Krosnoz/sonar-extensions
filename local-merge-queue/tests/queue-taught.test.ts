@@ -32,8 +32,11 @@ function landed() {
 	return { repo, branch: { branch: "feat/a", from, head: git(["rev-parse", "HEAD"]), landing: 0, place: 0 } };
 }
 
+const log = () => `${kept()}l`;
+
 beforeEach(() => {
 	rmSync(kept(), { force: true });
+	rmSync(log(), { force: true });
 });
 afterEach(restoreSettings);
 
@@ -47,6 +50,26 @@ test("what the queue notes, every field, in the queue's folder by default", () =
 	]);
 	expect(noted.every((each) => typeof each.at === "string")).toBe(true);
 	expect(JSON.parse(readFileSync(kept(), "utf8"))).toEqual(noted);
+});
+
+test("every pair noted stays in the log with the branch's commits, past the pairs the gate keeps", () => {
+	const { repo, branch } = landed();
+	const tests = Array.from({ length: 35 }, (_, index) => `tests/page/far-${index}.page.ts`);
+	noteMissed(repo, branch, tests);
+	noteMissed(repo, branch, tests);
+	expect(missed()).toHaveLength(60);
+	const logged = readFileSync(log(), "utf8")
+		.split("\n")
+		.filter(Boolean)
+		.map((line) => JSON.parse(line));
+	expect(logged).toHaveLength(70);
+	expect(logged[0]).toMatchObject({
+		test: "tests/page/far-0.page.ts",
+		files: ["apps/server/src/a.ts"],
+		branch: "feat/a",
+		from: branch.from,
+		head: branch.head,
+	});
 });
 
 test("the setting missed names the file, read and written there; the queue's folder keeps none", () => {

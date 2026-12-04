@@ -41,7 +41,7 @@ The extension's settings, `extensions.local-merge-queue` of Sonar's `config.json
 | `landed` | none | `{ "run": [command], "needs": "file", "stopAfterMs": 120000 }`: a command run in the worktree after each landing, which gets what landed in `SONAR_QUEUE_LANDED` (JSON). Skipped when the file `needs` is missing; stopped past its time. It holds nothing back. |
 | `tests` | `["**/*.test.*", "**/*.spec.*", "**/*_test.*", "tests/page/*.page.ts"]` | The test files the guard watches: a branch that weakens one without saying it is refused. |
 | `guarded` | `["bunfig.toml", "tests/preload.ts", "tools/verify.ts", "tools/verify/**", "tools/debt*.ts"]` | The files that set the tests or judge them, watched as the tests. |
-| `missed` | `<folder>/missed.json` | What the full checks taught the gate: the tests a landing broke, with the files that broke them. |
+| `missed` | `<folder>/missed.json` | What the full checks taught the gate: the tests a landing broke, with the files that broke them, the last 60. Beside it, the same path ending in `.jsonl`: a log of every one, never cut, with the branch's two commits. |
 | `checkLock` | none | The lock file the full check holds while it runs (its process, when it started, its folder, one per line). Sonar shows the check under way. |
 | `checkProgress` | none | The file where the full check says where it is. Sonar shows its progress. |
 | `env` | `{}` | Variables given to every command the queue runs. |
