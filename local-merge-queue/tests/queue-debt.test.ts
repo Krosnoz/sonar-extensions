@@ -1,4 +1,4 @@
-// main's debt for the merge queue (tools/queue/main-debt.ts): the report kept in the queue's folder once a batch landed,
+// main's debt for the merge queue (src/engine/main-debt.ts): the report kept in the queue's folder once a batch landed,
 // else the one main commits, else none; the totals that changed, for the runner's log. A branch from before
 // docs/debt.md left git goes into the candidate without bringing it back.
 
@@ -62,7 +62,7 @@ test("a branch from before the report left git goes into the candidate without b
 	run(["checkout", "-q", "main"]);
 	run(["rm", "-q", "docs/debt.md"]);
 	run(["commit", "-q", "-m", "report out of git"]);
-	// The candidate alone (tools/queue/candidate.ts), where the report's conflict is settled: a whole round also follows
+	// The candidate alone (src/engine/candidate.ts), where the report's conflict is settled: a whole round also follows
 	// the remote and moves main, twice the git commands, and went past the time limit on a loaded machine.
 	const path = queueWorktree(repo);
 	expect(build(repo, path, ["feat/old"])).toMatchObject({ applied: ["feat/old"], conflicts: [] });

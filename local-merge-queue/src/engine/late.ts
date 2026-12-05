@@ -1,6 +1,6 @@
 // A branch still waits past the time its session said: the queue tells that session the new time by itself, so the user
 // never has to ask "where are we?". On 17/11/2026, "around 07:38" passed by 1 h 20 and nothing said so. The first time
-// is the one `bun run queue` said (the entry's `expected`); then the one the runner said last, kept in the entry's file.
+// is the one `bun queue.js` said (the entry's `expected`); then the one the runner said last, kept in the entry's file.
 
 import type { QueueState } from "../lib/machine-files";
 import { type Entry, keepSaid, type Said } from "./entries";
@@ -12,7 +12,7 @@ const UNKNOWN_AGAIN_MS = 30 * 60_000;
 
 export type Late = { branch: string; by?: string; text: string };
 
-// What the session heard last: from the runner, else the time `bun run queue` said. Null when queued with an unknown end.
+// What the session heard last: from the runner, else the time `bun queue.js` said. Null when queued with an unknown end.
 function lastSaid(entry: Entry): Said | null {
 	if (entry.said) return entry.said;
 	const expected = Date.parse(entry.expected ?? "");

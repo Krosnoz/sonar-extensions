@@ -1,4 +1,4 @@
-// The merge queue (tools/queue): branches of a throwaway repository checked together on top of main, with checks that
+// The merge queue (src/queue.ts): branches of a throwaway repository checked together on top of main, with checks that
 // fail when the candidate holds a file named "broken". Its gate green, they land in one fast-forward; red, halving finds
 // the culprit and sets it aside, and the others land if the failed checks pass without it; a conflict sets its branch aside; the debt report alone never
 // conflicts. The full pass behind the landings: tools/tests/queue-behind.test.ts.

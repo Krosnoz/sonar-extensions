@@ -1,4 +1,4 @@
-// From Sonar's tools/queue/own-temp.ts. The runner outlives the session that starts it. Sonar gives each session a
+// The runner outlives the session that starts it. Sonar gives each session a
 // temporary folder of its own, under its home, and empties it when the session closes: a runner that kept it would
 // write its tests' files there, then lose them under its feet. It takes the system's temporary folder instead.
 

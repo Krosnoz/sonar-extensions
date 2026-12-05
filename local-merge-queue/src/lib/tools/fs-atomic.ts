@@ -1,5 +1,5 @@
 // Copied from Sonar's tools/lib/fs-atomic.ts.
-// Files the tools share with a reader that may look at any moment (the machine view, another agent's `bun run queue`).
+// Files the tools share with a reader that may look at any moment (the machine view, another agent's `bun queue.js`).
 
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 

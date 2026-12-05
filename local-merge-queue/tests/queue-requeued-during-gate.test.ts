@@ -1,4 +1,4 @@
-// The merge queue: an agent commits again on its branch and runs `bun run queue <branch>` while a round checks that
+// The merge queue: an agent commits again on its branch and runs `bun queue.js <branch>` while a round checks that
 // branch (its gate lasts minutes). The queue answers that the branch waits, keeping its place (src/engine/entries.ts
 // #enqueue). The round lands the branch as it was built, then leaves its entry: the new commit must still wait for a
 // round, or be in main; it must not be lost.
@@ -33,7 +33,7 @@ test("a commit queued again while a round checks its branch is not lost", async 
 	writeFileSync(join(repo, "docs", "debt.md"), report);
 	run(["add", "-A"]);
 	run(["commit", "-q", "-m", "start"]);
-	// The agent's worktree, on its branch, with one commit; then `bun run queue feat/b`.
+	// The agent's worktree, on its branch, with one commit; then `bun queue.js feat/b`.
 	const tree = `${repo}-b`;
 	run(["worktree", "add", "-q", "-b", "feat/b", tree, "main"]);
 	writeFileSync(join(tree, "b.txt"), "b\n");

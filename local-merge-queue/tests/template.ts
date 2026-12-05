@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { queueDir, waiting } from "../src/engine/entries";
 import { queueSettings } from "../src/engine/settings";
 
-// A runner's clock (tools/queue/runner.ts) two days ahead once no branch waits: its night's pass then runs at once.
+// A runner's clock (src/engine/runner.ts) two days ahead once no branch waits: its night's pass then runs at once.
 export const nightOnceIdle = (): Date => new Date(Date.now() + (waiting().length ? 0 : 2 * 86_400_000));
 
 // What the full passes of another test left, in a repository of the same commits: its failed tests would count as passes

@@ -1,4 +1,4 @@
-// The guard of the tests (tools/queue/test-guard.ts), in a throwaway repository: a branch that skips a test, removes
+// The guard of the tests (src/engine/test-guard.ts), in a throwaway repository: a branch that skips a test, removes
 // one, takes checks out of a test file or changes what sets the tests, without saying it in a commit (a line
 // "Test-change: <file>: <reason>"), is refused at the queue's door and set aside by a round; its session hears why. Said,
 // the change lands, and the sessions hear it.

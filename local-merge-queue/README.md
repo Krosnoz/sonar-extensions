@@ -9,6 +9,7 @@ A merge queue on this computer, as Sonar's merge queue (the port `mergeQueue`), 
 - Once a night, at the hour set, the full check runs every test on the base branch, behind the landings.
 - A full check red on the base branch: the queue finds the branch that turned it red, withdraws it by `git revert`, and tells its session. When it cannot, it halts, and a human decides.
 - Each session hears what became of its branch through Sonar: landed, set aside, withdrawn, or the queue stopped.
+- The runner stops once no branch waits and every landing is covered, and outlives Sonar's restarts. After the computer's restart, it starts again with Sonar while a branch waits or a landing is to cover; halted, it waits for the next branch put in the queue.
 
 **One queue serves one repository**: the one its setting `repo` names. A project of another repository merges otherwise (directly or by pull request).
 
@@ -51,7 +52,7 @@ The extension's settings, `extensions.local-merge-queue` of Sonar's `config.json
 | `home` | Sonar's home | Sonar's folder, `~/.sonar` by default. |
 | `says` | below | How the messages name the repository's commands: `queue`, the command that puts a branch back in the queue (by default `bun "<queue.js>"`, with `--data` when the data folder is not the default one); `check`, the full check (by default the words of `full`); `quickCheck`, the quick tests (by default none). |
 
-[`settings.example.json`](settings.example.json) holds every setting, with the values of Sonar's own repository.
+[`settings.example.json`](settings.example.json) holds every setting, with the values of Sonar's own repository, but `says.queue`: an example of a script a repository may give the queue's command (Sonar's repository has none, and keeps the default).
 
 ## Putting a branch in the queue
 

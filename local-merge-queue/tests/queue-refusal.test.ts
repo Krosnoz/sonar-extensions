@@ -1,4 +1,4 @@
-// What keeps a branch out of the merge queue (tools/queue/refusal.ts), in a throwaway repository: a branch main has
+// What keeps a branch out of the merge queue (src/engine/refusal.ts), in a throwaway repository: a branch main has
 // already, as it is or replayed under other ids, brings nothing; a branch with new work, or withdrawn by a revert then
 // put back, goes in.
 

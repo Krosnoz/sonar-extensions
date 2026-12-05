@@ -1,4 +1,4 @@
-// What the merge queue's runner says of itself, for the machine view (tools/queue/state.ts): ~/.sonar/queue/state.json,
+// What the merge queue's runner says of itself, for the machine view (src/engine/state.ts): ~/.sonar/queue/state.json,
 // written whole, read back by its schema, its rounds kept from one runner to the next.
 
 import { expect, test } from "bun:test";

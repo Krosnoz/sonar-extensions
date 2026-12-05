@@ -57,7 +57,7 @@ test("a red test that a later branch brings, absent from the half under check, i
 	expect(verdict.output).not.toContain("later.page.ts");
 }, 30_000);
 
-// The tests green again accuse a withdrawn branch, the others another one (tools/queue/behind.ts).
+// The tests green again accuse a withdrawn branch, the others another one (src/engine/behind.ts).
 test("run again, the red files are those the run names, not every one run", async () => {
 	const path = mkdtempSync(join(tmpdir(), "sonar-queue-again-"));
 	writeFileSync(join(path, "run.ts"), "console.log('  red: tests/b.test.ts');\nprocess.exit(1);\n");

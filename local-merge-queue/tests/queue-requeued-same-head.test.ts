@@ -1,5 +1,5 @@
 // A branch put in the queue again during its gate, without a new commit (src/engine/entries.ts#enqueue, #leave): the
-// agent runs `bun run queue feat/b` again, or Sonar's server hands the merge to the queue again after a restart cut its
+// agent runs `bun queue.js feat/b` again, or Sonar's server hands the merge to the queue again after a restart cut its
 // merge command (apps/server/src/merges/clock.ts#mergeRound). The round lands feat/b. Nothing is left to land: the next
 // round must not run a gate for it again, nor tell its session a second time that it landed, nor note a second landing
 // for the pass behind.

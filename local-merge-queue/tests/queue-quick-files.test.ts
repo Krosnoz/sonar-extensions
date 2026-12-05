@@ -1,4 +1,4 @@
-// The quick files a red check names (tools/queue/checks.ts, tools/verify/quick.ts): the queue runs only them again while
+// The quick files a red check names (src/engine/checks.ts, tools/verify/quick.ts): the queue runs only them again while
 // halving. On 03/11/2026, only tests/identity.test.ts was red, but every quick test ran again in each half: about 13 of
 // them missed their time limits on the loaded machine, twice, and the queue set aside a branch that did not touch them.
 
@@ -56,7 +56,7 @@ for (const slash of ["\\", "/"])
 		expect(again.output).not.toContain("--fast");
 	}, 30_000);
 
-// Still red, the files accuse no withdrawn branch (tools/queue/withdraw.ts): read without its quick files, the rerun had a
+// Still red, the files accuse no withdrawn branch (src/engine/withdraw.ts): read without its quick files, the rerun had a
 // quick test red on main pass for green, and withdrew a branch for it.
 test("run again, a slow file and a quick file still red are both red, the quick one read in the quick job", async () => {
 	const path = repository(said("\\"));

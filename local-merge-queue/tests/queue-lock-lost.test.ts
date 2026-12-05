@@ -77,7 +77,7 @@ test("a runner whose lock was taken over during its gate does not land its batch
 	await sleepy.inGate;
 	staleLock();
 
-	// Meanwhile an agent's `bun run queue` starts a runner: it takes the stale lock over and lands the branch.
+	// Meanwhile an agent's `bun queue.js` starts a runner: it takes the stale lock over and lands the branch.
 	const fast: Checks = { gate: async () => green, full: async () => green, again: async () => green };
 	await runQueue(repo, { checks: fast, tell, now, lateMs });
 	const landedOnce = told.filter((each) => each.startsWith("feat/menu: ")).length;

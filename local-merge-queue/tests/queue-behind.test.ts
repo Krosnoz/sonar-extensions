@@ -1,4 +1,4 @@
-// The full pass behind the merge queue's landings (tools/queue/behind.ts), in a throwaway repository: rounds land after a
+// The full pass behind the merge queue's landings (src/engine/behind.ts), in a throwaway repository: rounds land after a
 // gate that passes everything, and the full pass fails while main holds a file named "broken". Green, the landings are
 // covered; red, halving among the branches finds the one that brought it, reverted alone on main and its session told;
 // checks green after the last branch (unstable, or a commit from outside the queue) halt nothing; a revert that conflicts
@@ -113,7 +113,7 @@ test("a red full pass withdraws alone the branch of a round that made main red, 
 	expect(told[1]?.text).toContain("Commit posé sur main par la file de fusion");
 	// feat/b is covered; those after feat/broken may lean on what went: they wait for the next pass, as they landed.
 	expect(uncovered().landings.map((each) => branchesOf([each]))).toEqual([["feat/d"], ["feat/e"]]);
-	// Its gate let the red test through: the next gate that changes its file runs that test (tools/queue/missed.ts).
+	// Its gate let the red test through: the next gate that changes its file runs that test (src/engine/missed.ts).
 	expect(missed().map(({ test: file, files, branch: name }) => ({ file, files, name }))).toEqual([
 		{ file: "tests/x.test.ts", files: ["broken"], name: "feat/broken" },
 	]);

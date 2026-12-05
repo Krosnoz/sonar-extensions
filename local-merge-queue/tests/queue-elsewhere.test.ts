@@ -1,4 +1,4 @@
-// A project whose merges run on a linked computer (`merge.machine`, tools/queue/elsewhere.ts): `bun run queue <branch>`
+// A project whose merges run on a linked computer (`merge.machine`, src/engine/elsewhere.ts): `bun queue.js <branch>`
 // refuses its branch on this PC, and says to announce it again after the user's yes. On 16/11/2026 a branch put in the
 // queue by hand started this PC's queue again, after the project's queue had moved to another computer.
 
@@ -29,7 +29,7 @@ test("the computer a project's merges run on is read from its settings; none, or
 	expect(machineOf(`${home}/other`, sonar)).toBe("");
 });
 
-test("bun run queue refuses a branch of a project whose merges run on a linked computer, and says how to send it", () => {
+test("the queue's command refuses a branch of a project whose merges run on a linked computer, and says how to send it", () => {
 	settings({ command: ["{bun}", "run", "queue", "{branch}"], machine: "Workshop" });
 	const why = refusal(repo, "feat/x", sonar);
 	expect(why).toContain("run on Workshop");

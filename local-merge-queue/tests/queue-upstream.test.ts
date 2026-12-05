@@ -1,4 +1,4 @@
-// The merge queue (tools/queue) with main following a remote branch, as GitHub's: a landing goes there; a pull request
+// The merge queue (src/queue.ts) with main following a remote branch, as GitHub's: a landing goes there; a pull request
 // merged there comes into main before a round, and its branch lands without being replayed; main and its remote apart,
 // nothing lands, and the log says why; the remote out of reach, the queue goes on.
 

@@ -1,6 +1,6 @@
 // The merge queue lands the commit a branch was put in the queue at (src/engine/entries.ts#enqueue), not a commit that
 // came on the branch afterwards: no one checked that one. Put in the queue again, from the branch's folder as the merge
-// command and `bun run queue <branch>` do, the branch lands its new commit at the next round.
+// command and `bun queue.js <branch>` do, the branch lands its new commit at the next round.
 
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";

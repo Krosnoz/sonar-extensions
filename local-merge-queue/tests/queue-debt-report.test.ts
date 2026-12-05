@@ -1,4 +1,4 @@
-// The debt of a merge queue's check without a debt report (tools/queue/checks.ts), absent when git does not track it: tests cut
+// The debt of a merge queue's check without a debt report (src/engine/checks.ts), absent when git does not track it: tests cut
 // before their end name no debt, so the round sees a failure that names nothing and lands nothing; tests that ended
 // without writing it get it measured again; neither throws.
 

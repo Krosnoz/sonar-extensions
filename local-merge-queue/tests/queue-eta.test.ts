@@ -1,5 +1,5 @@
-// When a branch put in the merge queue may land (tools/queue/eta.ts), from the rounds the runner wrote of itself: what
-// `bun run queue <branch>` says to the agent, for it to say it to the user at once.
+// When a branch put in the merge queue may land (src/engine/eta.ts), from the rounds the runner wrote of itself: what
+// `bun queue.js <branch>` says to the agent, for it to say it to the user at once.
 
 import { expect, test } from "bun:test";
 import type { QueueState } from "../src/lib/machine-files";

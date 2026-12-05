@@ -1,4 +1,4 @@
-// A halt of the merge queue (tools/queue/runner.ts#halted) at the runner's start, in a throwaway repository: the tests
+// A halt of the merge queue (src/engine/runner.ts#halted) at the runner's start, in a throwaway repository: the tests
 // still red when it halted run again on main as it halted, and the full pass fails while main holds a file named
 // "broken". Green again, the halt goes and the branch that waits lands; red, it holds; a halt on the debt, or written
 // before a halt kept its tests, holds without running anything.
@@ -44,7 +44,7 @@ const checks: Checks = {
 };
 const tell = async () => {};
 const red: Failed = { red: ["tests/x.test.ts"], quick: false, debt: [] };
-// main's head halted, with these checks still red, as tools/queue/behind.ts#halt writes it.
+// main's head halted, with these checks still red, as src/engine/behind.ts#halt writes it.
 const haltHere = (failed?: Failed) => {
 	const at = git(["rev-parse", "main"]);
 	saveUncovered({ landings: [], halted: { at, why: "Même sans feat/a, ces tests restent rouges :\nRouge : tests/x.test.ts", ...(failed ? { failed } : {}) } });

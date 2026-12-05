@@ -1,4 +1,4 @@
-// Whom the merge queue tells what it did (tools/queue/notify.ts), through a server that answers as Sonar's, with its
+// Whom the merge queue tells what it did (src/engine/notify.ts), through a server that answers as Sonar's, with its
 // choice of sessions for any merge command (branchHearers of @sonar/git): the session
 // of this PC in the branch's folder, never a session on Anthropic's cloud listed with its project's folder; a branch of
 // the cloud, without a folder of this PC, tells the cloud session working on it.
@@ -78,7 +78,7 @@ test("main is told to the session of this PC in the main folder; a branch of the
 
 test("the session that put a branch in the queue is told, though the branch has no folder nor session any more", async () => {
 	told = [];
-	// The agent runs `bun run queue` from its own folder, or from another one: its conversation names it.
+	// The agent runs `bun queue.js` from its own folder, or from another one: its conversation names it.
 	expect(await caller(`${repo}-parent`, "claude-2")).toBe("s-2");
 	expect(await caller(repo, "claude-2")).toBe("s-2");
 	expect(await caller(repo, "claude-unknown")).toBeUndefined();

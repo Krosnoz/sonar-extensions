@@ -1,4 +1,4 @@
-// A check of the merge queue whose tests were cut by its time limit (tools/queue/checks.ts, tools/verify/said.ts): cut
+// A check of the merge queue whose tests were cut by its time limit (src/engine/checks.ts, tools/verify/said.ts): cut
 // once every file had run, the files that failed and did not pass alone yet are red, so the queue runs only them
 // again; cut before, some files never ran, and none is named.
 

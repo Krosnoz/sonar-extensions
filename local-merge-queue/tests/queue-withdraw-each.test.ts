@@ -1,4 +1,4 @@
-// The full pass behind the merge queue's landings (tools/queue/behind.ts) when its red tests have more than one culprit,
+// The full pass behind the merge queue's landings (src/engine/behind.ts) when its red tests have more than one culprit,
 // in a throwaway repository: each file "broken-<n>" makes the test tests/<n>.test.ts red. Once a branch is withdrawn, the
 // tests still red have their own culprit among the branches after it, withdrawn too; a test red without any, or a revert
 // that conflicts, halts the queue, the branches already withdrawn named. A round red on main alone and a pass that names

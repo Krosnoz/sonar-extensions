@@ -26,7 +26,7 @@ const open = async () => Option.getOrElse(decodeSessions(await (await fetch(rout
 const inCloud = (each: { cloud?: string | null }) => typeof each.cloud === "string";
 
 // The handle of the session of this PC whose Claude Code conversation is `sessionId` (an agent's own, in its
-// CLAUDE_CODE_SESSION_ID): the one that runs `bun run queue`. The sessions of `folder` are asked first.
+// CLAUDE_CODE_SESSION_ID): the one that runs `bun queue.js`. The sessions of `folder` are asked first.
 export async function caller(folder: string, sessionId: string | undefined): Promise<string | undefined> {
 	if (!sessionId) return undefined;
 	try {

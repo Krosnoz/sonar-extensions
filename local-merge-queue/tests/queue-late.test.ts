@@ -1,4 +1,4 @@
-// A branch still waiting past the time its session said (tools/queue/late.ts): the queue tells that session the new time
+// A branch still waiting past the time its session said (src/engine/late.ts): the queue tells that session the new time
 // by itself, once per time said. On 17/11/2026, verify/maj-1117 was said "around 07:38"; the full pass on main ran until
 // 08:51, the branch landed at 09:00, and the user had to ask "where are we?" at 08:59.
 
@@ -173,7 +173,7 @@ test("during a full pass longer than the time said, the runner tells the branch'
 }, 60_000);
 
 // On 22/11/2026, perf/lighter-page-start was queued "around 17:54"; at 20:30 the runner said "around 22:04". The queue
-// halted at 21:45, every session heard it stop, and `bun run queue` started a new runner at 21:52. At 21:53 its session
+// halted at 21:45, every session heard it stop, and `bun queue.js` started a new runner at 21:52. At 21:53 its session
 // heard "the time said (around 17:54) passed", a time said hours before, not the last one it heard.
 const day = (hours: number, minutes: number) => new Date(2026, 10, 22, hours, minutes).getTime();
 const idle: QueueState = { ...passing, phase: "idle", batch: null, recent: [round(5), round(5), round(5)] };

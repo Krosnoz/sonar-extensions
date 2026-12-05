@@ -1,4 +1,4 @@
-// The check that judges a branch in the merge queue is main's (tools/queue/settings.ts: `{main}/tools/verify.ts --root .`),
+// The check that judges a branch in the merge queue is main's (src/engine/settings.ts: `{main}/tools/verify.ts --root .`),
 // never the branch's own: in a throwaway repository whose main has a check that fails, a branch that makes its own
 // copy of the check pass is still red at the gate, and so are the failed checks run again.
 

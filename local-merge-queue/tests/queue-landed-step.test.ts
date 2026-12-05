@@ -1,4 +1,4 @@
-// The merge queue's step after a landing (tools/queue/landed-step.ts): the command hears the landing in
+// The merge queue's step after a landing (src/engine/landed-step.ts): the command hears the landing in
 // SONAR_QUEUE_LANDED, the runner's log keeps its last line, and a command that fails or outlasts its time blocks
 // nothing. The setting `landed` through a round: without it, nothing runs after the landing; set, its command runs once
 // main moved.

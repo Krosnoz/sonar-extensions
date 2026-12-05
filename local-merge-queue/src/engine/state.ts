@@ -23,7 +23,7 @@ function previous(file: string): QueueState {
 
 const stateFile = () => join(queueDir(), "state.json");
 
-// What the runner last wrote, for `bun run queue <branch>` to say when the branch may land (./eta.ts).
+// What the runner last wrote, for `bun queue.js <branch>` to say when the branch may land (./eta.ts).
 export const written = (): QueueState => previous(stateFile());
 
 function write(file: string, state: QueueState): void {

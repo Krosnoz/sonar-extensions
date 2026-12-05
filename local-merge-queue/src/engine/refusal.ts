@@ -1,4 +1,4 @@
-// What keeps a branch out of the merge queue (`bun run queue <branch>`), if anything; then a test it weakens without
+// What keeps a branch out of the merge queue (`bun queue.js <branch>`), if anything; then a test it weakens without
 // saying it (./test-guard.ts).
 
 import { listedWorktrees } from "../lib/git/worktrees";

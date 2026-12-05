@@ -1,8 +1,8 @@
-// The full pass behind the merge queue's landings (tools/queue/behind.ts) remembers what failed in the passes before
-// (tools/queue/past-passes.ts), in a throwaway repository: a test that already failed in a pass before the landings accuses
+// The full pass behind the merge queue's landings (src/engine/behind.ts) remembers what failed in the passes before
+// (src/engine/past-passes.ts), in a throwaway repository: a test that already failed in a pass before the landings accuses
 // none of their branches, and the main session hears of it; a test that fails only after them still withdraws the branch
 // that made it red, whose red tests are not kept for the next passes. A known test green alone on main before the
-// landings accuses as any other (tools/queue/known-red.ts). A round (tools/queue/round.ts) follows the same rule.
+// landings accuses as any other (src/engine/known-red.ts). A round (src/engine/round.ts) follows the same rule.
 
 import { beforeEach, expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";

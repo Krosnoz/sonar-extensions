@@ -1,4 +1,4 @@
-// From Sonar's tools/queue/own-path.ts. The runner inherits the PATH of what starts it. Sonar started by its icon has
+// The runner inherits the PATH of what starts it. Sonar started by its icon has
 // Windows' PATH, with Git's `cmd` folder alone: the tests that look for `bash` on the PATH find none, or WSL's
 // (System32), and those that run `timeout`, `grep` or `sed` in it fail, and the queue halts on a green base branch. The
 // runner puts Git's bash and its programs first, the bash that bashBinary finds (../lib/processes/bash.ts).

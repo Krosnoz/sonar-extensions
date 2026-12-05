@@ -20,7 +20,7 @@ test("the card is accepted: the port mergeQueue, no key, no address called, noth
 	expect({ id, name, version, contract, server, icon, keys, calls, provides, paid, reads, page }).toEqual({
 		id: "local-merge-queue",
 		name: "Merge queue",
-		version: "0.1.2",
+		version: "0.1.3",
 		contract: 1,
 		server: "server.js",
 		icon: "icon.svg",

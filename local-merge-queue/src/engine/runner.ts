@@ -82,7 +82,7 @@ async function awakeWaiting(): Promise<Entry[]> {
 	return waiting();
 }
 
-// How long each landed branch waited since its `bun run queue`: the queue's speed, as the agents feel it.
+// How long each landed branch waited since its `bun queue.js`: the queue's speed, as the agents feel it.
 function logWaited(entries: readonly Entry[], landed: readonly string[]): void {
 	const times = entries.flatMap((entry) =>
 		landed.includes(entry.branch) ? [`${entry.branch} ${Math.round((Date.now() - Date.parse(entry.at)) / 60_000)} min`] : [],
@@ -222,6 +222,6 @@ export async function run(repo: string, given?: { checks: Checks; tell: Tell; no
 	if (stopped === null) return log("Lock taken over during a check: this runner stops, its round is the new runner's.");
 	if (stopped) endsUnknown(waiting(), now().getTime());
 	release(mark);
-	// A branch added as the lock went: its `bun run queue` saw a runner at work and started none.
+	// A branch added as the lock went: its `bun queue.js` saw a runner at work and started none.
 	if (!stopped && waiting().length) await run(repo, given);
 }

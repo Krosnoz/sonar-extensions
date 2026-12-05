@@ -1,6 +1,6 @@
 // The rest of a red batch lands without its culprit only when the debt, measured again without it, does not rise
-// (tools/queue/round.ts): the gate measured the debt with the culprit in. The failed checks run for real
-// (tools/queue/checks.ts#partialCheck), with the repository's own debt command (the setting `debt`) and again command.
+// (src/engine/round.ts): the gate measured the debt with the culprit in. The failed checks run for real
+// (src/engine/checks.ts#partialCheck), with the repository's own debt command (the setting `debt`) and again command.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
