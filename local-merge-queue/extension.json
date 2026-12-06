@@ -1,7 +1,7 @@
 {
 	"id": "local-merge-queue",
 	"name": "Merge queue",
-	"version": "0.1.3",
+	"version": "0.1.4",
 	"contract": 1,
 	"summary": "Lands your agents' branches together, once checked on top of main",
 	"description": "A merge queue on this computer, for one repository: the agents put their branches in it; it checks them together on top of the base branch, lands them, runs every test at night, withdraws a branch that turned the base red, and tells each session what became of its branch.",

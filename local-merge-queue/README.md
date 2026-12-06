@@ -85,8 +85,8 @@ In its folder (`folder`): `entries/` (a file per branch waiting), `state.json` (
 
 The queue's program runs apart from Sonar, without the contract's API. It reaches Sonar on this computer ([`src/lib/sonar-home.ts`](src/lib/sonar-home.ts)):
 
-- 3 routes of Sonar's server: `GET /api/sessions` and `GET /api/session-info` (the session that put the branch in the queue, by its conversation's id, `CLAUDE_CODE_SESSION_ID`), `POST /api/branch-news` (a session told what became of its branch).
-- 3 files of Sonar's home, read only: `asleep.json` (no round starts while the computer sleeps), `projects.json` and `projects/` (a project whose merges run on another computer, `merge.machine`).
+- 3 routes of Sonar's server: `GET /api/sessions` and `GET /api/session-info` (the session that put the branch in the queue, by its conversation's id, `CLAUDE_CODE_SESSION_ID`), `POST /api/branch-news` (a session told what became of its branch). Each call carries Sonar's local token (`Authorization: Bearer`), read from `local-token` in Sonar's home; a Sonar that writes no such file asks for none.
+- 4 files of Sonar's home, read only: `asleep.json` (no round starts while the computer sleeps), `projects.json` and `projects/` (a project whose merges run on another computer, `merge.machine`), `local-token` (the token above).
 
 Without Sonar's server, the queue still lands: its log alone says what it would have told.
 

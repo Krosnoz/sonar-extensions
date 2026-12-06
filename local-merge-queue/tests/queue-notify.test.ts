@@ -4,7 +4,7 @@
 // the cloud, without a folder of this PC, tells the cloud session working on it.
 
 import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { listedWorktrees } from "../src/lib/git/worktrees";
@@ -38,11 +38,14 @@ const sessions = [
 // Each session's Claude Code conversation, as its sheet gives it.
 const conversations: Record<string, string> = { "s-1": "claude-1", "s-2": "claude-2" };
 let told: { handle: string; text: string }[] = [];
+// What each route got as its caller's token, at its last call.
+let carried: Record<string, string | null> = {};
 const server = Bun.serve({
 	port: 0,
 	hostname: "127.0.0.1",
 	fetch: async (request) => {
 		const url = new URL(request.url);
+		carried[url.pathname] = request.headers.get("authorization");
 		if (url.pathname === "/api/sessions") return Response.json(sessions);
 		if (url.pathname === "/api/session-info") return Response.json({ sessionId: conversations[url.searchParams.get("handle") ?? ""] ?? null });
 		// As the server's route: its choice of sessions, then a message to each.
@@ -96,4 +99,23 @@ test("a branch nobody waits for any more is told to the main session, never to t
 	await tell("task/gone", "set aside", "s-closed");
 	expect(heard()).toEqual([`s-1: ${messages.orphan("feat/nobody", "landed")}`, `s-1: ${messages.orphan("task/gone", "set aside")}`]);
 	expect(lines.join("\n")).not.toContain("No session to tell");
+});
+
+test("each call to Sonar's server carries the local token Sonar wrote in its home; a Sonar of before wrote none, and none is sent", async () => {
+	const home = process.env["SONAR_HOME"] ?? "";
+	const everyRoute = async () => {
+		carried = {};
+		expect(await caller(repo, "claude-1")).toBe("s-1");
+		await teller(repo, () => {})("main", "main moved");
+		return carried;
+	};
+	expect(await everyRoute()).toEqual({ "/api/sessions": null, "/api/session-info": null, "/api/branch-news": null });
+	mkdirSync(home, { recursive: true });
+	writeFileSync(`${home}/local-token`, "token-of-the-test\n");
+	try {
+		const sent = "Bearer token-of-the-test";
+		expect(await everyRoute()).toEqual({ "/api/sessions": sent, "/api/session-info": sent, "/api/branch-news": sent });
+	} finally {
+		rmSync(`${home}/local-token`, { force: true });
+	}
 });

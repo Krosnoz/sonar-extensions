@@ -9,9 +9,11 @@ export const sonarHomeDir = (): string => process.env["SONAR_HOME"] || `${homedi
 
 // asleep: Sonar's server writes it while the PC sleeps (the runner waits for the wake). projects: the projects Sonar
 // knows, by name and folder. projectSettings: a folder of one settings file per project (`merge.machine`).
-// sessionTemp: each session's temporary folder, emptied when it closes (../engine/own-temp.ts).
+// sessionTemp: each session's temporary folder, emptied when it closes (../engine/own-temp.ts). localToken: the token
+// Sonar's server asks of a program of this PC, which Sonar writes for the user alone (../engine/notify.ts sends it).
 export const sonarPaths = (home: string) => ({
 	asleep: `${home}/asleep.json`,
+	localToken: `${home}/local-token`,
 	projects: `${home}/projects.json`,
 	projectSettings: `${home}/projects`,
 	sessionTemp: `${home}/tmp`,
