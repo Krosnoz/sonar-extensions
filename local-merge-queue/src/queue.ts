@@ -4,7 +4,8 @@
 //   bun queue.js <branch>    puts the branch in the queue, starts the runner if none runs, answers at once
 //   bun queue.js             the waiting branches and the end of the runner's log
 //   --run                    the runner itself (started detached by the first form)
-//   --resume                 starts the runner if none runs and a branch waits or a landing is to cover (Sonar's start)
+//   --resume                 starts the runner if none runs and a branch waits, a landing is to cover or a news is to
+//                            tell (Sonar's start)
 //   --data <folder>          the extension's data folder, its settings.json (./engine/settings.ts); else
 //                            SONAR_QUEUE_DATA, else <Sonar's home>/extension-data/local-merge-queue
 
@@ -26,6 +27,7 @@ import { logFile, run, runnerAlive } from "./engine/runner";
 import { missingSettings, queueData, queueSettings } from "./engine/settings";
 import { written } from "./engine/state";
 import { uncovered } from "./engine/uncovered";
+import { untold } from "./engine/untold";
 
 const args = process.argv.slice(2);
 const at = args.indexOf("--data");
@@ -61,7 +63,7 @@ if (first === "--run") {
 } else if (first === "--resume") {
 	// Halted, the queue waits for a human: the next branch put in the queue starts the runner, which checks the halt.
 	const kept = uncovered();
-	if (!kept.halted && (waiting().length > 0 || kept.landings.length > 0)) startRunner();
+	if (!kept.halted && (waiting().length > 0 || kept.landings.length > 0 || untold().length > 0)) startRunner();
 } else if (first) {
 	const why = refusal(repo, first) || (await weakenedRefusal(repo, first));
 	if (why) {

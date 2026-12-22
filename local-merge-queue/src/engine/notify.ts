@@ -7,10 +7,12 @@
 
 import { readFileSync } from "node:fs";
 import { sameFolder } from "../lib/processes/paths";
+import { queueMark } from "../lib/queue-message";
 import { sonarPaths, sonarRoutes } from "../lib/sonar-home";
 import { Option, Schema } from "effect";
 import { messages } from "./i18n-messages";
 import { queueSettings } from "./settings";
+import { dropUntold, keepUntold, untold } from "./untold";
 
 const decodeSessions = Schema.decodeUnknownOption(
 	Schema.fromJsonString(
@@ -57,20 +59,51 @@ export async function caller(folder: string, sessionId: string | undefined): Pro
 	return undefined;
 }
 
-// `by`: the handle of the session that put the branch in the queue.
-export function teller(repo: string, log: (line: string) => void): (branch: string, text: string, by?: string) => Promise<void> {
-	return async (branch, text, by) => {
-		try {
-			const sent = await fetch(routes().branchNews, {
-				method: "POST",
-				headers: { ...carried(), "content-type": "application/json" },
-				body: JSON.stringify({ repo, branch, text, ...(by ? { by } : {}), orphan: messages.orphan(branch, text) }),
-			});
-			const told = Option.getOrUndefined(decodeTold(await sent.text()))?.told;
-			if (!told) return log(`Could not tell ${branch}: ${sent.status}\n${text}`);
-			log(told.length ? `Told ${branch} (${told.join(", ")}): ${sent.status}` : `No session to tell for ${branch}: ${text}`);
-		} catch (error) {
-			log(`Could not tell ${branch}: ${String(error)}\n${text}`);
+type Log = (line: string) => void;
+
+// `failed`: why Sonar did not take the news; else what the log says of it.
+async function send(repo: string, branch: string, text: string, by?: string): Promise<{ failed: string } | { line: string }> {
+	try {
+		const sent = await fetch(routes().branchNews, {
+			method: "POST",
+			headers: { ...carried(), "content-type": "application/json" },
+			body: JSON.stringify({ repo, branch, text, ...(by ? { by } : {}), orphan: messages.orphan(branch, text) }),
+		});
+		const told = Option.getOrUndefined(decodeTold(await sent.text()))?.told;
+		if (!told) return { failed: String(sent.status) };
+		return { line: told.length ? `Told ${branch} (${told.join(", ")}): ${sent.status}` : `No session to tell for ${branch}: ${text}` };
+	} catch (error) {
+		return { failed: String(error) };
+	}
+}
+
+// Tells what Sonar could not hear (./untold.ts), oldest first, one pass at a time: a news told by two passes would be
+// told twice. What fails again stays, without a line in the log: the runner tries at each watch.
+let retelling: Promise<void> | null = null;
+export const reteller = (repo: string, log: Log) => (): Promise<void> => {
+	const pass = async () => {
+		for (const news of untold()) {
+			const sent = await send(repo, news.branch, news.text, news.by);
+			if ("failed" in sent) continue;
+			dropUntold(news);
+			log(sent.line);
 		}
+	};
+	retelling ??= pass().finally(() => {
+		retelling = null;
+	});
+	return retelling;
+};
+
+// `by`: the handle of the session that put the branch in the queue. A news Sonar does not take is kept for later, but not
+// a waiting line: the runner says it again by itself (./late.ts), and told late, it would say a landed branch waits.
+export function teller(repo: string, log: Log): (branch: string, text: string, by?: string) => Promise<void> {
+	const retell = reteller(repo, log);
+	return async (branch, text, by) => {
+		if (untold().length) await retell();
+		const sent = await send(repo, branch, text, by);
+		if ("line" in sent) return log(sent.line);
+		log(`Could not tell ${branch}: ${sent.failed}\n${text}`);
+		if (!text.includes(queueMark("waiting"))) keepUntold({ branch, text, ...(by ? { by } : {}), at: Date.now() });
 	};
 }

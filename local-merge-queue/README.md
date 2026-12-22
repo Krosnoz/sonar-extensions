@@ -79,7 +79,7 @@ A check whose output names nothing is judged on its exit code alone: a batch red
 
 ## What it writes
 
-In its folder (`folder`): `entries/` (a file per branch waiting), `state.json` (what it does now, its last 20 rounds), `runner.lock` (its runner's process), `runner.log` (its log), `runner-output.log` and `.err` (its runner's output), `worktree/` (where the batches are built and checked), `runs/` (the output of the last checks), `passes.json` (the tests red in the last full checks), `uncovered.json` (the landings the full check has not covered yet, and a halt), `main-debt.md` (the base branch's debt report) and `missed.json`. In the repository: the base branch's commits, its worktree, and pushes to the base branch's remote branch when it has one.
+In its folder (`folder`): `entries/` (a file per branch waiting), `state.json` (what it does now, its last 20 rounds), `runner.lock` (its runner's process), `runner.log` (its log), `runner-output.log` and `.err` (its runner's output), `worktree/` (where the batches are built and checked), `runs/` (the output of the last checks), `passes.json` (the tests red in the last full checks), `uncovered.json` (the landings the full check has not covered yet, and a halt), `untold.json` (what Sonar could not hear yet), `main-debt.md` (the base branch's debt report) and `missed.json`. In the repository: the base branch's commits, its worktree, and pushes to the base branch's remote branch when it has one.
 
 ## What it asks of Sonar besides the extension contract
 
@@ -88,7 +88,7 @@ The queue's program runs apart from Sonar, without the contract's API. It reache
 - 3 routes of Sonar's server: `GET /api/sessions` and `GET /api/session-info` (the session that put the branch in the queue, by its conversation's id, `CLAUDE_CODE_SESSION_ID`), `POST /api/branch-news` (a session told what became of its branch). Each call carries Sonar's local token (`Authorization: Bearer`), read from `local-token` in Sonar's home; a Sonar that writes no such file asks for none.
 - 4 files of Sonar's home, read only: `asleep.json` (no round starts while the computer sleeps), `projects.json` and `projects/` (a project whose merges run on another computer, `merge.machine`), `local-token` (the token above).
 
-Without Sonar's server, the queue still lands: its log alone says what it would have told.
+Without Sonar's server, the queue still lands. What became of a branch is kept, and told once Sonar answers, within a day; until then, the log alone says it.
 
 ## Where things are
 

@@ -17,11 +17,12 @@ import { git } from "./git";
 import { messages } from "./i18n-messages";
 import { endsUnknown, lateNews } from "./late";
 import { keepMainDebt, mainDebt } from "./main-debt";
-import { teller } from "./notify";
+import { reteller, teller } from "./notify";
 import { type Checks, round, type Tell } from "./round";
 import { queueSettings } from "./settings";
 import { queueState, written } from "./state";
 import { branchesOf, type Failed, saveUncovered, uncovered } from "./uncovered";
+import { untold } from "./untold";
 
 const lockFile = () => join(queueDir(), "runner.lock");
 export const logFile = (): string => join(queueDir(), "runner.log");
@@ -118,15 +119,18 @@ function lateTeller(tell: Tell, now: () => Date, graceMs: number): () => void {
 // The pass behind the landings is due (./behind.ts) on the clock `now`.
 const passDue = (now: () => Date, first?: boolean) => dueBehind(uncovered().landings, now(), queueSettings().fullAt, first);
 const branchOrHour = async (now: () => Date): Promise<void> => {
-	if (waiting().length || passDue(now)) return;
+	if (waiting().length || passDue(now) || !leftToDo()) return;
 	await Bun.sleep(watchMs());
 	return branchOrHour(now);
 };
-// No branch waits: with landings to cover, the runner waits for a branch or for the pass's hour, the PC's sleep included,
-// then goes on (`goesOn`); without, it stops.
+// Without a branch: a landing to cover, or a news Sonar has not heard yet (./untold.ts).
+const leftToDo = (): boolean => uncovered().landings.length > 0 || untold().length > 0;
+// No branch waits: with something left to do, the runner waits for a branch, for the pass's hour, the PC's sleep included,
+// or for Sonar to hear its news, then goes on (`goesOn`); without, it stops.
 async function idle(now: () => Date, stopped: () => void, goesOn: () => Promise<boolean>): Promise<boolean> {
-	if (!uncovered().landings.length) return (log("No branch waits: the runner stops."), stopped(), false);
-	log(`No branch waits: the full pass waits for ${queueSettings().fullAt}.`);
+	if (!leftToDo()) return (log("No branch waits: the runner stops."), stopped(), false);
+	const landings = uncovered().landings.length > 0;
+	log(landings ? `No branch waits: the full pass waits for ${queueSettings().fullAt}.` : "No branch waits: the runner waits for Sonar to hear its news.");
 	await branchOrHour(now);
 	return goesOn();
 }
@@ -181,6 +185,8 @@ export async function run(repo: string, given?: { checks: Checks; tell: Tell; no
 	};
 	const now = given?.now ?? (() => new Date());
 	const late = setInterval(lateTeller(tell, now, given?.lateMs ?? LATE_MS), watchMs());
+	const retell = reteller(repo, log);
+	const again = setInterval(() => void (untold().length && !asleep() && retell()), watchMs());
 	// Round after round, and the pass behind them; `unsettled`: the rounds in a row that moved nothing. True when it
 	// stopped with branches waiting.
 	// `behindFirst`: main failed without the last round's branches, the pass behind its landings goes before any round.
@@ -219,6 +225,7 @@ export async function run(repo: string, given?: { checks: Checks; tell: Tell; no
 	});
 	clearInterval(touch);
 	clearInterval(late);
+	clearInterval(again);
 	if (stopped === null) return log("Lock taken over during a check: this runner stops, its round is the new runner's.");
 	if (stopped) endsUnknown(waiting(), now().getTime());
 	release(mark);
