@@ -18,7 +18,7 @@ export function queueTool(api: ServerApi, script: string): AgentTool {
 		run: async (input, caller) => {
 			const branch = branchOf(input);
 			const session = (await api.sessions.list()).find((each) => each.handle === caller.handle);
-			const cwd = session?.folder || savedSettings(api.dataDir).repo || api.dataDir;
+			const cwd = session?.folder || (await savedSettings(api.dataDir)).repo || api.dataDir;
 			return (await queueCommand(script, api.dataDir, { cwd, sessionId: caller.sessionId, branch })).said;
 		},
 	};

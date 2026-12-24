@@ -7,13 +7,14 @@ import { join } from "node:path";
 import type { ServerApi } from "@sonar/extension";
 import { Option, Schema } from "effect";
 import { QueueSettings } from "../engine/settings";
-import { readOrEmpty, writeAside } from "../lib/tools/fs-atomic";
+import { readOrEmptyApart, writeAside } from "../lib/tools/fs-atomic";
 
 const settingsFile = (dataDir: string) => join(dataDir, "settings.json");
 const decodeFile = Schema.decodeUnknownOption(Schema.fromJsonString(QueueSettings));
 
 // What the queue reads now: the file written last, none when it is missing or unreadable.
-export const savedSettings = (dataDir: string): QueueSettings => Option.getOrElse(decodeFile(readOrEmpty(settingsFile(dataDir))), () => ({}));
+export const savedSettings = async (dataDir: string): Promise<QueueSettings> =>
+	Option.getOrElse(decodeFile(await readOrEmptyApart(settingsFile(dataDir))), () => ({}));
 
 // A setting the queue does not know is refused too: a name mistyped would otherwise be dropped without a word.
 export async function writeQueueSettings(api: ServerApi): Promise<void> {

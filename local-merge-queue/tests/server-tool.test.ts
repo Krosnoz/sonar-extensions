@@ -66,7 +66,7 @@ test("a branch put in the queue: its entry, by the calling session, and the wait
 	expect(answer.text).toContain("feat/t waits in the merge queue.");
 	expect(answer.text).toContain("Session s-1 will be told when it lands, is set aside, or the queue stops.");
 	expect(answer.text).toContain(`${queueMark("waiting")} In the merge queue: feat/t, place 1 of 1`);
-	expect(entriesOf(folder)).toEqual([{ branch: "feat/t", at: expect.any(String) }]);
+	expect(await entriesOf(folder)).toEqual([{ branch: "feat/t", at: expect.any(String) }]);
 	// The session is named by the conversation's id the tool gave the command.
 	const [name = ""] = readdirSync(join(folder, "entries"));
 	expect(JSON.parse(readFileSync(join(folder, "entries", name), "utf8")).by).toBe("s-1");
@@ -79,7 +79,7 @@ test("a branch put in the queue: its entry, by the calling session, and the wait
 test("a branch the queue refuses: its refusal, as the command says it", async () => {
 	const { bench, folder } = await started({ repo, ...COMMANDS, port });
 	expect(await bench.call("local-merge-queue_queue", { branch: "feat/none" }, CALLER)).toEqual({ text: "No branch feat/none.", isError: false });
-	expect(entriesOf(folder)).toEqual([]);
+	expect(await entriesOf(folder)).toEqual([]);
 }, 30_000);
 
 test("a branch Sonar gives (a project's merge method \"queue\"): taken at the commit announced, for the session of its conversation; refused, the queue's reason", async () => {
@@ -89,11 +89,11 @@ test("a branch Sonar gives (a project's merge method \"queue\"): taken at the co
 	const announced = read("rev-parse", "feat/t");
 	git("branch", "-f", "feat/t", read("commit-tree", "feat/t^{tree}", "-p", "feat/t", "-m", "feat/t: later"));
 	expect(await queue?.enqueue?.({ branch: "feat/t", folder: repo, sessionId: "conversation-1", head: announced })).toBe("");
-	expect(entriesOf(folder)).toEqual([{ branch: "feat/t", at: expect.any(String) }]);
+	expect(await entriesOf(folder)).toEqual([{ branch: "feat/t", at: expect.any(String) }]);
 	const [name = ""] = readdirSync(join(folder, "entries"));
 	expect(JSON.parse(readFileSync(join(folder, "entries", name), "utf8"))).toMatchObject({ by: "s-1", head: announced });
 	expect(await queue?.enqueue?.({ branch: "feat/none", folder: repo, sessionId: null, head: announced })).toBe("No branch feat/none.");
-	expect(entriesOf(folder)).toHaveLength(1);
+	expect(await entriesOf(folder)).toHaveLength(1);
 }, 30_000);
 
 test("without settings: the queue's refusal says where to set the repository", async () => {

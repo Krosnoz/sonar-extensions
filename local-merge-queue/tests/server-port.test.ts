@@ -3,7 +3,8 @@
 // repository, so that Sonar sees what the queue does; then on an empty folder, without a repository, and with a full
 // check under way.
 
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import * as fs from "node:fs";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -84,6 +85,25 @@ test("a real round of the queue, read by the port: under way, then ended, its ro
 		],
 	});
 }, 60_000);
+
+test("the queue read by Sonar's server never holds its thread on a file", async () => {
+	const folder = mkdtempSync(join(tmpdir(), "merge-queue-apart-"));
+	const [lock, progress] = [join(folder, "verify.lock"), join(folder, "progress.json")];
+	mkdirSync(join(folder, "queue", "entries"), { recursive: true });
+	writeFileSync(join(folder, "queue", "entries", "1-1.json"), JSON.stringify({ branch: "feat/a", at: "2026-12-01T10:00:00.000Z" }));
+	writeFileSync(join(folder, "queue", "runner.log"), "01/10/2026 10:00:00 Landed: feat/old. Set aside: none.\n");
+	for (const file of [lock, join(folder, "queue", "runner.lock")]) writeFileSync(file, `${process.pid}\n`);
+	writeFileSync(progress, "{}");
+	const queue = await portOf({ repo: "/work/shop", folder: join(folder, "queue"), checkLock: lock, checkProgress: progress });
+	const held = (["readFileSync", "readdirSync", "statSync", "existsSync"] as const).map((name) => spyOn(fs, name));
+	try {
+		expect(await queue.now()).toMatchObject({ waiting: [{ branch: "feat/a" }], runner: { pid: process.pid }, check: { pid: process.pid } });
+		expect((await queue.rounds())?.rounds).toHaveLength(1);
+		expect(held.flatMap((each) => each.mock.calls.map(([path]) => String(path)))).toEqual([]);
+	} finally {
+		for (const each of held) each.mockRestore();
+	}
+});
 
 test("without a repository set, the queue is empty and at rest, and has no rounds", async () => {
 	const queue = await portOf(null);
