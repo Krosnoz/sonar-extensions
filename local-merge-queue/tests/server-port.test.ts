@@ -99,7 +99,9 @@ test("the queue read by Sonar's server never holds its thread on a file", async 
 	try {
 		expect(await queue.now()).toMatchObject({ waiting: [{ branch: "feat/a" }], runner: { pid: process.pid }, check: { pid: process.pid } });
 		expect((await queue.rounds())?.rounds).toHaveLength(1);
-		expect(held.flatMap((each) => each.mock.calls.map(([path]) => String(path)))).toEqual([]);
+		// Not /proc: Linux answers it from memory, never from a disk (../src/lib/processes/alive.ts).
+		const read = held.flatMap((each) => each.mock.calls.map(([path]) => String(path)));
+		expect(read.filter((path) => !path.startsWith("/proc/"))).toEqual([]);
 	} finally {
 		for (const each of held) each.mockRestore();
 	}
